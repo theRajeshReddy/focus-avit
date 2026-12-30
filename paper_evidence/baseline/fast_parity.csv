@@ -1,0 +1,7 @@
+dataset,arm,raw,videos,exact,tokens_equal,memory_equal,sensory_equal
+davis,dense_default_fast,dense_default,30,30,30,30,30
+davis,dense_tf32_fast,dense_tf32,30,30,30,30,30
+davis,original_focus_fast,original_focus,30,30,30,30,30
+vost,dense_default_fast,dense_default,70,70,70,70,70
+vost,dense_tf32_fast,dense_tf32,70,70,70,70,70
+vost,original_focus_fast,original_focus,70,70,70,70,70

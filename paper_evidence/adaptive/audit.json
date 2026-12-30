@@ -1,0 +1,1 @@
+{"phase": "adaptive", "video_arms": 500, "object_arms": 875, "frames": 49095, "unique_masks": 500, "upstream_checks": 3420, "max_metric_error": 7.105427357601002e-14, "fast_parity": []}

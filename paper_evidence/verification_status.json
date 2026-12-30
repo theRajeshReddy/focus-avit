@@ -1,0 +1,15 @@
+{
+  "status": {
+    "fair_baseline": true,
+    "memory": true,
+    "matched_memory": true,
+    "adaptive": true,
+    "actual_detector": true,
+    "residual": true,
+    "failure": true,
+    "lvos_v1": true,
+    "segtrack": true,
+    "projection": true,
+    "backbone": true
+  }
+}

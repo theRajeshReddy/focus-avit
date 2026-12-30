@@ -1,0 +1,213 @@
+{
+  "bike-packing": {
+    "frames": 69,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "blackswan": {
+    "frames": 50,
+    "objects": [
+      1
+    ]
+  },
+  "bmx-trees": {
+    "frames": 80,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "breakdance": {
+    "frames": 84,
+    "objects": [
+      1
+    ]
+  },
+  "camel": {
+    "frames": 90,
+    "objects": [
+      1
+    ]
+  },
+  "car-roundabout": {
+    "frames": 75,
+    "objects": [
+      1
+    ]
+  },
+  "car-shadow": {
+    "frames": 40,
+    "objects": [
+      1
+    ]
+  },
+  "cows": {
+    "frames": 104,
+    "objects": [
+      1
+    ]
+  },
+  "dance-twirl": {
+    "frames": 90,
+    "objects": [
+      1
+    ]
+  },
+  "dog": {
+    "frames": 60,
+    "objects": [
+      1
+    ]
+  },
+  "dogs-jump": {
+    "frames": 66,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "drift-chicane": {
+    "frames": 52,
+    "objects": [
+      1
+    ]
+  },
+  "drift-straight": {
+    "frames": 50,
+    "objects": [
+      1
+    ]
+  },
+  "goat": {
+    "frames": 90,
+    "objects": [
+      1
+    ]
+  },
+  "gold-fish": {
+    "frames": 78,
+    "objects": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "horsejump-high": {
+    "frames": 50,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "india": {
+    "frames": 81,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "judo": {
+    "frames": 34,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "kite-surf": {
+    "frames": 50,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "lab-coat": {
+    "frames": 47,
+    "objects": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "libby": {
+    "frames": 49,
+    "objects": [
+      1
+    ]
+  },
+  "loading": {
+    "frames": 50,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "mbike-trick": {
+    "frames": 79,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "motocross-jump": {
+    "frames": 40,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "paragliding-launch": {
+    "frames": 80,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "parkour": {
+    "frames": 100,
+    "objects": [
+      1
+    ]
+  },
+  "pigs": {
+    "frames": 79,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "scooter-black": {
+    "frames": 43,
+    "objects": [
+      1,
+      2
+    ]
+  },
+  "shooting": {
+    "frames": 40,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  },
+  "soapbox": {
+    "frames": 99,
+    "objects": [
+      1,
+      2,
+      3
+    ]
+  }
+}

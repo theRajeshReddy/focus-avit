@@ -1,0 +1,1 @@
+{"video_arms": 42, "object_arms": 72, "metric": "Published overlap convention: first channel foreground >224; valid pixels >224 or <32; first frame excluded; supplied first mask >128; native size, nearest upsample. All official ImageSets entries, object weight and video weight reported. Frozen 480 short-edge common inference."}

@@ -1,0 +1,377 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[left=1.12in,right=1.12in,top=1.0in,bottom=1.02in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,caption,placeins,needspace,hyperref}
+\hypersetup{colorlinks=true,citecolor=blue!55!black,linkcolor=blue!55!black,urlcolor=blue!55!black}
+\captionsetup{font=small,labelfont=bf,singlelinecheck=false}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\setlength{\tabcolsep}{4pt}
+\emergencystretch=1.5em
+\raggedbottom
+\newcommand{\JF}{\mathcal{J}\&\mathcal{F}}
+\newcommand{\Jlast}{\mathcal{J}_{\mathrm{last}}}
+\newcommand{\method}{Focus-aViT}
+\newcommand{\fixed}{Fixed-budget Focus}
+\title{Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation}
+\author{Rajesh Reddy Chintha \and Harsha Karipineni}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Video object segmentation repeatedly computes dense visual features even though previous predictions provide spatial priors for allocating computation. Errors in these priors can misdirect subsequent sampling and degrade temporal memory. We present \method, an online controller that combines task-aware mixed-resolution token allocation in a frozen Active Vision Transformer with reliability-guided object memory in a projection-adapted Cutie readout. It prioritizes predicted foreground, invokes RGB-guided or dense recovery when tracking evidence deteriorates, and selectively updates persistent object memory. Across the full DAVIS 2017 and VOST validation sets (100 development videos), \method{} reduces noninitial tokens by 74.9\% and 73.8\% on an RTX 3050 relative to optimized dense aViT with the same readout. The respective quality scores are 83.87 versus 82.32 J\&F and 36.24 versus 34.39 J; paired quality confidence intervals include zero. Synchronized step latency decreases by 5.3\% and 4.5\% on the laptop, with speedups of $2.76\times$ and $3.47\times$ on T4, but increases by 1.2\% and 4.7\% on L4. Partial admission improves DAVIS over strict gating by 1.18 J\&F, while SegTrack V2 shows a 3.49-point J loss. These results characterize the benefits and limits of coupling spatial allocation with temporal memory in video segmentation.
+\end{abstract}
+
+\section{Introduction}
+
+Semi-supervised video object segmentation (VOS) specifies target objects in an initial annotation and propagates their identities through subsequent video frames. Dense visual features support this process, but obtaining them independently at fine resolution repeatedly can dominate the cost of a frozen vision transformer. The segmentation task provides a useful spatial prior: objects predicted in preceding frames indicate where fine visual detail may be most valuable now. An effective allocation policy must also recover when this prior is wrong.
+
+This poses two connected design questions. First, how should a frozen encoder spend spatial tokens around objects whose location, scale or appearance may change? Second, how should the segmentation system update its representation of objects when its own predictions are unreliable? A missed object can cause an impoverished future spatial layout, and retaining an unreliable predicted mask in temporal memory can further impair recovery. More tokens or more memory alone therefore need not produce the best operating point.
+
+Active Vision Transformers (aViT)~\cite{fry2026avit} provide mixed-resolution tokenization and a spatial feature canvas. Task-aware focus maps~\cite{focus2026focusedcv} provide mask and RGB cues for protecting expected object regions in a frozen encoder. We introduce \method{}, which combines these ideas for online VOS and adds conditional spatial recovery and per-object memory admission in an adapted Cutie~\cite{cheng2024cutie} pipeline. The encoder canvas is reset for every frame; temporal object memory persists across frames. This distinction allows us to control spatial sampling and temporal information retention separately.
+
+Our contributions are:
+\begin{itemize}
+  \item A causal, task-aware spatial controller that selects mask-guided, RGB-guided or dense encoding based on prior predictions, using a single mixed-resolution layout per frame.
+  \item A reliability-guided memory policy that admits individually eligible objects at candidate write steps and selectively recovers stale sensory state, without updating the frozen encoder weights.
+  \item A controlled empirical study of the resulting accuracy--efficiency trade-off, including matched dense and adaptive encoder baselines, memory interventions, failure analysis, and full DAVIS/VOST comparisons across three measured GPU environments.
+\end{itemize}
+
+The objective is a practical architecture with transparent trade-offs. Because DAVIS and VOST validation were used during development, the analysis concerns measured operating points and mechanism diagnostics. The experiments do not establish universal speedup, accuracy equivalence, or a causal synergy between the two policies.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_tokens.pdf}
+\caption{\textbf{Accuracy, tokens and latency.} Left: paired quality differences relative to optimized dense using the same decoder on the local protocols (95\% video-cluster bootstrap intervals). Right: noninitial token count as a fraction of dense. Bottom: hardware-specific dense-to-Focus-aViT synchronized step speedup on full DAVIS/VOST.}
+\label{fig:overview_results}
+\end{figure}
+
+\section{Related work}
+
+\paragraph{Memory-based video object segmentation.}
+Space-time memory networks~\cite{oh2019stm} propagate masks by retrieving prior representations. XMem~\cite{cheng2022xmem} manages sensory, working and long-term stores, while Cutie~\cite{cheng2024cutie} combines pixel-level retrieval and object-level representations. RMem~\cite{zhou2024rmem} studies historical reference selection and LiVOS~\cite{liu2025livos} uses gated linear matching to control memory growth. SAM 2~\cite{ravi2025sam2} uses streaming memory for promptable image and video segmentation. Our memory policy concerns object-wise admission and sensory updating within a specific adapted Cutie configuration.
+
+\paragraph{Adaptive transformer computation.}
+Token pruning and merging methods~\cite{rao2021dynamicvit,bolya2023tome,norouzi2024algm,liang2022evit} reduce sequence length within a transformer. Quadformer and aViT~\cite{ronen2023quadformer,fry2026avit} allocate multi-resolution input samples spatially; Eventful Transformers~\cite{dutson2023eventful} exploit temporal reuse. We use available segmentation predictions to prioritize the pre-embedding layout of an existing mixed-resolution encoder.
+
+\paragraph{Task-aware focus and temporal reuse.}
+Our earlier work~\cite{focus2026focusedcv} introduced mask expectation and camera-compensated surprise as spatial cues for selective internal token merging. It also observed that mask-only protection can be competitive in quality and that RGB cues entail efficiency trade-offs. We transfer the spatial cues to the pre-embedding mixed-resolution layout, introducing conditional invocation, dense initialization and recovery, and a downstream reliability policy. VOST~\cite{tokmakov2023vost} and long-video evaluations~\cite{hong2023lvos} motivate testing beyond short-term appearance continuity.
+
+\section{Focus-aViT}
+\label{sec:method}
+
+\subsection{Problem formulation and overview}
+
+Let $I_{0:T}$ be a video and $Y_0$ its initial segmentation of a set of object identities $\mathcal{O}$. Our goal is to produce predictions $\hat Y_t$ sequentially for $t>0$ using no subsequent annotation or future RGB frame. At step $t$, the state comprises previous masks and RGB frames, tracking statistics $S_{t-1}$, and temporal object memory $M_{t-1}$. Denote the spatial layout by $\mathcal B_t$, its realized token count by $N_t=|\mathcal B_t|$, and the frozen aViT encoder with its feature adapter by $E$. With $D$ denoting the adapted Cutie readout, the computation is
+\begin{align}
+  \mathcal B_t &= \pi(I_t,I_{t-1},\hat Y_{t-1},\hat Y_{t-2},S_{t-1}),\\
+  X_t &= E(I_t,\mathcal B_t),\\
+  (P_t,\hat Y_t) &= D(X_t,M_{t-1}),\\
+  (M_t,S_t) &= \mathcal U(M_{t-1},S_{t-1},X_t,P_t,\hat Y_t).
+\end{align}
+Here $P_t$ are current class probabilities, $\pi$ is the spatial controller, and $\mathcal U$ includes post-prediction state and memory updates. Initialization instead uses the supplied $Y_0$ and dense features, and the unavailable $t-2$ mask at $t=1$ is treated as absent. The model uses explicit causal decision rules for allocation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/architecture.pdf}
+\caption{\textbf{Online computation in \method.} The controller uses previous prediction evidence and current RGB to choose one mixed-resolution layout. The frozen aViT and learned projections feed Cutie, which reads the prior temporal object memory before producing the current prediction. After decoding, reliability gates determine which objects enter memory; mask and confidence evidence informs the next spatial decision.}
+\label{fig:architecture}
+\end{figure}
+\FloatBarrier
+
+\subsection{Task-aware spatial token allocation}
+\label{sec:spatial}
+
+Images are aspect-preserving letterboxed to a $720\times720$ canvas. Its 16-pixel active-cell grid excludes padding-only cells. A layout is a partition into positioned boxes of different sizes, supplied to the multi-fovea aViT model. We use a three-tier priority map with requested box sides of 128, 32 and 16 pixels for low, medium and high priority. Discrete splitting means that the realized token count can be smaller than a nominal cap.
+
+\paragraph{Mask-guided priority.}
+The default branch uses the previous hard segmentation. For active grid cell $g$, write $m_g$ for the foreground fraction of the previous mask within that cell. The high-resolution region is
+\begin{equation}
+  H_t=\operatorname{Dilate}_{1}\{g:m_g\ge0.01\},
+\end{equation}
+where dilation uses a one-cell margin. Cells in $H_t$ receive high priority (subpriority 4), and all others receive low priority (0). This protects spatial detail near previously predicted objects without invoking RGB matching each frame.
+
+\paragraph{RGB-guided priority.}
+We use the published focus-map principle~\cite{focus2026focusedcv}, adapted to a 16-pixel grid. Each cell has a 48-dimensional vector derived from $4\times4$ pooled RGB pixels. Frame-centered normalized features estimate a camera shift within four cells and local object shift within eight cells. The expected region combines velocity-shifted and block-matched previous masks with a one-cell margin. A variance-floor-normalized RGB mismatch, evaluated over nine nearby four-pixel offsets, highlights unexpected changes. Motion-scaled rings and expanding lost-object search regions receive intermediate priority. High expectation has precedence over near-motion surprise, rings/search, other surprise and low-priority background. The exact thresholds and priority ordering appear in Appendix~\ref{app:spatial}.
+
+\paragraph{Budgeted mixed-resolution compilation.}
+Starting from disjoint active 128-pixel root boxes, the quadtree refines boxes toward their highest requested spatial resolution. Each feasible split is ordered by the highest subpriority among cells still needing refinement, then larger box side, then the number of active cells needing refinement, with a deterministic tie-break. Empty blocks are omitted and a split is accepted only when it fits the token cap. A dense branch assigns every active 16-pixel cell a fine box.
+
+\subsection{Conditional recovery policy}
+
+For each tracked object $i$ at frame $t$, define hard-mask area $A_{i,t}$ and confidence $c_{i,t}$ as the mean maximum-class probability over its predicted pixels (zero for empty masks). With reference area $R_{i,t}$, consecutive ratio $s_{i,t}$, area ratio $r_{i,t}$ and mask intersection-over-union $o_{i,t}$,
+\begin{equation}
+  r_{i,t}=\frac{A_{i,t}}{\max(R_{i,t},1)},\qquad
+  s_{i,t}=\frac{A_{i,t}}{\max(A_{i,t-1},1)}.
+\end{equation}
+The reference is initialized from the first annotation, and is replaced by $0.9R_{i,t}+0.1A_{i,t}$ if $c_{i,t}\ge0.85$, $r_{i,t}\ge0.5$ and $A_{i,t}>0$. Otherwise it remains unchanged. We aggregate tracking risk and severe loss over objects:
+\begin{align}
+  R_t^{\mathrm{risk}}&=\bigvee_i\left(c_{i,t}<0.85\lor s_{i,t}<0.6
+                    \lor o_{i,t}<0.35\lor r_{i,t}<0.5\right),\\
+  R_t^{\mathrm{lost}}&=\bigvee_i\left(A_{i,t}=0\lor
+                  (r_{i,t}<0.2\land c_{i,t}<0.85)\right).
+\end{align}
+These flags are evaluated after producing the frame's prediction and used for the next frame. Table~\ref{tab:policy} lists the ordered decision rule. The first annotated frame is dense, independent of flags. The six-frame limit applies between subsequent dense fallback requests; the first fallback is immediately eligible after initialization. The periodic RGB branch refreshes background information every 12th noninitial frame when otherwise stable. The RGB planner is reinitialized using stored prior RGB and the earlier prediction when the branch resumes after a gap.
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Ordered spatial policy.} The first satisfied condition determines the encoding layout; the noninitial conditions use flags from frame $t-1$.}
+\label{tab:policy}
+\begin{tabular}{@{}p{0.23\linewidth}p{0.53\linewidth}r@{}}
+\toprule
+Action & Condition & Cap\\
+\midrule
+Dense anchor & $t=0$; supplied annotation & full\\
+Dense recovery & Severe loss and cooldown eligible & full\\
+RGB recovery & Risk or severe loss otherwise & 384\\
+Periodic RGB & $t>0$, $t\bmod12=0$ & 256\\
+Mask-guided & All remaining frames & 256\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Frozen visual encoder and feature adapter}
+
+We use the frozen 720 multi-fovea aViT-B checkpoint~\cite{fry2026avit}. Its variable-size boxes carry explicit spatial positions and yield a dense feature lattice through its spatial canvas. In \method{}, the canvas is reset each frame. The output from a single layout is sliced to the active feature grid and resized to Cutie's stride-16 geometry where needed. The adapted readout also uses the Cutie multiscale skip features. Two learned projection convolutions (393,728 trainable scalars) adapt the stride-16 representation to Cutie's pixel and key interfaces. A DAVIS training-only projection checkpoint is shared across the controlled arms; the remaining weights and the aViT checkpoint are fixed. Appendix~\ref{app:implementation} details the projection training and numerical paths.
+
+\subsection{Reliability-guided temporal object memory}
+\label{sec:memory}
+
+Cutie retains pixel keys/values, object summaries and a recurrent sensory state across frames. This temporal state is distinct from the aViT spatial canvas. We initialize memory with every annotated object, then consider a candidate write when at least five frames have elapsed since the last successful global write. A nonempty accepted subset resets the timer; an empty subset leaves the next frame eligible. Long-term memory compression is disabled in the pinned configuration. The first annotated reference is retained.
+
+For memory admission, we use the object-specific soft foreground channel $P_{i,t}$, independently of the spatial policy's hard-mask confidence. Define a thresholded region $H_{i,t}=\{x:P_{i,t}(x)>0.5\}$, $a_{i,t}=|H_{i,t}|$ and
+\begin{equation}
+ q_{i,t} = \frac{\sum_{x\in H_{i,t}}P_{i,t}(x)}{\max(a_{i,t},1)}.
+\end{equation}
+Let $a_{i,0}$ be the area from initialization. At a candidate write, the eligible set is
+\begin{equation}
+  \mathcal E_t=\left\{i\in\mathcal O:
+  a_{i,t}\ge0.2\max(a_{i,0},1)\ \land\ q_{i,t}\ge0.85\right\}.
+\end{equation}
+If $\mathcal E_t$ is empty, we skip the write; otherwise only eligible objects are admitted. This prevents an unreliable object from blocking reliable objects, as would happen with an all-object strict gate. When admission differs across objects sharing a compatible memory history, the corresponding memory buckets are separated while maintaining aligned keys, shrinkage, values, object summaries and identity mappings. Joint mask decoding continues across the object set.
+
+We also enable sensory-state recovery when the global time since the last successful temporal write strictly exceeds five frames. A candidate sensory update uses current segmentation evidence; the same eligibility criterion preserves previous sensory states for rejected objects and updates accepted ones. This additional recovery operates alongside ordinary scheduled sensory updating. All post-prediction decisions use current probabilities only.
+
+\FloatBarrier
+\section{Experimental setup}
+
+\subsection{Datasets and metrics}
+
+Our primary development-set evaluation uses DAVIS 2017 validation~\cite{ponttuset2017davis} (30 videos, 61 annotated objects, 1,999 processed frames) and VOST validation~\cite{tokmakov2023vost} (70 videos, 114 annotated objects, 7,820 processed frames). DAVIS reports region IoU $\mathcal J$, boundary score $\mathcal F$, and their mean $\JF$. VOST reports region IoU and last-quarter IoU $\Jlast$. We macro-average object scores and evaluate intervening frames excluding initialization and the final frame. VOST inputs use a 480-pixel short edge and native-resolution nearest-neighbor evaluation. The primary VOST convention does not exclude void pixels; void-excluding results are also archived. For tiny objects removed during initial downsampling, a pixel is restored from the provided first annotation uniformly across all arms.
+
+To probe behavior beyond the principal development sets, we evaluate a 50-video LVOS V1 validation subset overlapping LVOS V2~\cite{hong2023lvos,hong2026lvosv2}, and SegTrack V2~\cite{li2013segtrack} (14 videos). Their precise scoring and overlap limitations appear in Appendix~\ref{app:datasets}.
+
+\subsection{Controlled baselines and ablations}
+
+All core arms share the same frozen aViT checkpoint, projection-adapted Cutie readout, first annotations and preprocessing. The practical dense baseline encodes all active fine boxes and uses native temporal writes with the default numerical path. A same-precision dense baseline permits FP32/TF32 and disables encoder autocast, as does \method{}. Eligible exact runtime changes are applied to both reference and proposed configurations. The fixed-budget spatial control (\fixed{}) invokes the focus planner with nominal cap 256, resets the spatial canvas and uses native Cutie memory. We additionally compare upstream uniform or object-tile sampling strategies with the same adapted readout. These are controlled encoder/readout experiments, not native full-system results from the aViT or Cutie publications.
+
+For memory ablations we fix the conditional spatial policy, vary dense initialization, strict versus partial admission and stale sensory recovery, and retain a native-like unconditional-write condition. Two retrospective controls match write counts and accepted frame schedules to assess the membership rule. Because those controls depend on a completed reference trace, they are diagnostics rather than prospective online algorithms.
+
+\subsection{Timing, hardware and statistics}
+
+On the RTX 3050 Laptop GPU, we use PyTorch 2.6.0+cu124; on T4 and L4, PyTorch 2.14.1+cu130, torchvision 0.29.1+cu130 and CUDA 13.0. All full datasets are evaluated with rotating arm order and saved per-video predictions. The primary step metric synchronizes around the model step and tracking-state observation; it excludes image tensor preparation before the step and later previous-mask assignment and host prediction transfer. Host-inclusive timing is reported separately. We average each video's noninitial median and also report first-frame cost, P95 and peak incremental allocation. Quality and latency intervals use 10,000 paired video-cluster bootstrap resamples (seed 42), retaining object weighting for quality and video weighting for latency. Exploratory secondary contrasts are unadjusted for multiple comparisons.
+
+\FloatBarrier
+\Needspace{16\baselineskip}
+\section{Results}
+
+\subsection{Accuracy and efficiency across GPU environments}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Primary full-set comparison.} Dense denotes default-precision aViT with eligible exact runtime changes, and \method{} uses the same readout. Quality is DAVIS J\&F or VOST J (higher is better). Tokens are noninitial spatial tokens. Latency is the synchronized step time in milliseconds; speedup is dense divided by \method{} latency.}
+\label{tab:main_results}
+\resizebox{\linewidth}{!}{\input{tables/main_results.tex}}
+\end{table}
+\FloatBarrier
+
+Table~\ref{tab:main_results} shows the principal result. On the laptop, \method{} improves quality point estimates by $+1.55$ J\&F on DAVIS and $+1.85$ J on VOST, with 95\% intervals $[-0.84,+4.23]$ and $[-1.87,+5.31]$. VOST last-quarter J differs by $+3.43$ $[-1.21,+8.08]$. Quality intervals include zero. The comparable noninitial token counts fall by 74.9\% and 73.8\%, respectively. The synchronized latency differences are $-6.38$ ms $[-9.90,-2.44]$ and $-5.61$ ms $[-8.68,-2.27]$.
+
+Full cross-device replication establishes a substantial speed benefit on T4: $2.76\times$ and $3.47\times$ for DAVIS and VOST, respectively. The corresponding paired latency differences are \mbox{$-156.17$ ms $[-161.50,-149.62]$} and \mbox{$-200.12$ ms $[-211.15,-188.96]$}. On L4, DAVIS differs by \mbox{$+0.61$ ms $[-0.20,+1.50]$} and VOST by \mbox{$+2.17$ ms $[+1.11,+3.53]$}. The VOST slowdown is supported by the paired interval. All four cross-device quality contrasts against practical dense include zero despite higher point estimates. Against the separately measured same-precision dense path, \method{} is faster on both GPUs and datasets (Appendix~\ref{app:full_tables}). T4 lacks hardware TF32 acceleration, so the numerical paths have different execution implications on different GPUs.
+
+\paragraph{Why token savings do not imply a universal speedup.}
+The fixed-budget control has lower token counts than \method{} but exhibits lower quality and higher measured latency on the laptop. Dynamic recovery, planner cost, layout compilation, memory access and decoder execution contribute to total latency. The L4 profiling screens in Appendix~\ref{app:systems} do not identify a new candidate meeting the predeclared latency and quality gate. This establishes a hardware-dependent operating point rather than a uniform speed advantage.
+
+\subsection{Spatial policy comparisons}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Adaptive sampling baselines.} All configurations use the shared adapted VOS readout. The detector row includes detection and tracking time. The layouts have unequal realized token counts.}
+\label{tab:adaptive}
+\resizebox{\linewidth}{!}{\input{tables/adaptive.tex}}
+\end{table}
+
+Table~\ref{tab:adaptive} compares upstream sampling policies. Three sequential uniform independent random (U-IID) glimpses are substantially slower than a single mixed-resolution layout even at similar DAVIS realized token counts. A single U-IID glimpse is cheaper but has much lower accuracy. Object-tile sampling with YOLO11n and ByteTrack~\cite{jocher2024yolo11,zhang2022bytetrack}, and a separate predicted-mask centroid proxy, are also evaluated. Detector associations use the supplied initial mask and subsequent tracker state. \method{} has higher point-estimate quality and lower measured step latency than the detected object-tile row in that session. The detector contributes approximately 34 ms mean per-video median cost on each dataset; VOST uses more realized tokens with \method{} than in the detector row. These unequal-budget experiments motivate a matched-token planner control before assigning the quality difference to spatial priorities.
+
+\subsection{Memory admission and recovery ablations}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Memory intervention matrix.} The conditional spatial controller is fixed while dense initialization, strict or partial temporal writes and stale sensory recovery are varied. Unconditional scheduled writes provide the native-like no-guard control.}
+\label{tab:memory}
+\resizebox{\linewidth}{!}{\input{tables/memory.tex}}
+\end{table}
+\FloatBarrier
+
+The full factorial in Table~\ref{tab:memory} comprises 1,000 video-arm evaluations. With dense anchor and sensory recovery, partial guarding improves the DAVIS score over strict guarding by $1.18$ points $[0.12,2.43]$. The corresponding VOST differences are $+0.45$ J $[-0.76,1.63]$ and $+0.48$ last-quarter J $[-1.87,2.51]$. The selected configuration has the highest VOST point estimates in this factorial and ties the corresponding partial configuration without stale recovery on DAVIS. Omitting the dense anchor decreases VOST by 1.56 J and 1.51 last-quarter J in point estimate (intervals include zero). Disabling stale sensory recovery decreases VOST last-quarter J by 0.88 points (paired recovery effect $[-0.16,2.26]$).
+
+The retrospective controls in Appendix~\ref{app:membership} are important negative evidence: periodic membership, matching accepted write frames and per-object counts from the online controller, changes VOST last-quarter J by $+3.01$ $[0.42,6.06]$ in an unadjusted exploratory comparison. Random membership is also competitive. These controls depend on the reference schedule and cannot be deployed as measured. They constrain claims about the optimality of confidence-based object selection. A full factorial crossing dense and sparse encoding with the same downstream memory gates is needed to establish spatial--temporal interaction.
+
+\subsection{Tracking failures and transfer}
+
+On the 100-video read-only failure audit, visible object-frames with IoU below 0.1 decrease from 236 to 103 of 3,806 on DAVIS and from 5,587 to 5,106 of 11,852 on VOST. The proposed arm has 61 and 2,029 visible object-frames without predicted foreground, respectively. These are descriptive counts over temporally correlated frames. Among 12 and 218 detected failure episodes, 7 and 134 recover to IoU at least 0.5 within the observed window, with median recovery time of three and four frames among recovered episodes. Figure~\ref{fig:qualitative} illustrates the opposite extremes of DAVIS video-quality differences.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/qualitative.pdf}
+\caption{\textbf{Heterogeneous tracking outcomes.} The two DAVIS clips have the largest positive and negative full-video J\&F differences between \method{} and optimized dense. Each row shows the middle frame with corresponding object-color overlays. The numeric labels describe the video-level difference rather than the displayed frame.}
+\label{fig:qualitative}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Additional benchmark protocols.} LVOS V1 overlap (50 videos) reports J\&F; SegTrack V2 (14 videos) reports object J. Dense and proposed arms retain common preprocessing, checkpoint and readout.}
+\label{tab:external}
+\resizebox{\linewidth}{!}{\input{tables/external.tex}}
+\end{table}
+
+In the LVOS V1 overlap (Table~\ref{tab:external}), the score is 50.44 versus 46.09 J\&F, a difference of $+4.35$ points with a paired interval whose lower endpoint is slightly negative (approximately $[-0.001,9.39]$). The realized token reduction is 75.5\%. J/F increase from 42.08/50.11 to 45.38/55.51, last-quarter J from 32.67 to 33.30, and official variation V changes from 32.29 to 31.51. SegTrack V2 instead loses 3.49 J points $[-7.36,-0.78]$, despite lower step latency and 80.7\% fewer tokens. The resource--quality trade-off therefore varies with the benchmark. LVOS overlaps data in earlier focus-map work, and SegTrack is a small diagnostic.
+
+\FloatBarrier
+\section{Limitations}
+
+The principal DAVIS and VOST splits informed development of the controller, so the measured quality effects should be interpreted as development-set evidence. The cross-device runs replicate the same models and policies, rather than independently validate threshold selection. The intervals spanning zero do not establish either superiority or equivalence in accuracy. Full official LVOS V2 and MOSE confirmation, prospective matched-budget planner comparisons, a dense/sparse by memory-policy factorial, and fully repeated projection training are important remaining evaluations.
+
+The scope is the frozen aViT plus projection-adapted Cutie pipeline. Native Cutie and other established VOS systems have not been evaluated here under a common resource protocol. The retrospective membership controls outperform the online controller on several VOST point estimates. The higher first-frame cost, worse VOST P95 on the laptop and L4 slowdown show that substantial token reduction can coexist with additional implementation and temporal overhead. Operation-count diagnostics omit some operators and do not provide dataset-wide exact FLOPs or energy measurements. These limitations bound the interpretation of the method rather than invalidate the measured operating points.
+
+\section{Conclusion}
+
+\method{} combines task-aware, mixed-resolution spatial sampling and per-object temporal memory admission for online video object segmentation. Across the evaluated DAVIS and VOST splits it substantially reduces the number of encoded spatial tokens while retaining competitive quality point estimates relative to dense inference with the same adapted decoder. Latency improvements vary by GPU, and both memory controls and external diagnostics expose conditions where the selected policy is insufficient. The results motivate jointly designing spatial recovery and temporal retention in efficient video pipelines and establish the evidence needed for more controlled, independent validation.
+
+\paragraph{Code and data availability.}
+Source, replacement projection tensors, numerical evidence and reproduction instructions accompany the \href{https://github.com/theRajeshReddy/focus-avit}{Focus-aViT repository}. Official data and upstream weights are obtained from their respective providers under their terms. AI-assisted tools were used during implementation, experiment orchestration, analysis and manuscript drafting.
+
+\FloatBarrier
+\begingroup
+\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+
+\clearpage
+\appendix
+\section{Spatial priority implementation}
+\label{app:spatial}
+
+The RGB branch uses $4\times4$ average pooling to form 48-dimensional RGB descriptors per 16-pixel cell. Camera matching tests integer cell displacements within radius 4 and object block matching within radius 8. RGB surprise uses a variance floor $\sigma=0.05$, numerical stabilizer $10^{-5}$, nine offsets at four-pixel increments (tolerance 1) and mismatch threshold 0.06. A scene-cut flag indicates strictly greater than 50\% of out-of-focus patches fire. Expected foreground regions are built from velocity-shifted and block-matched masks, grown by one cell. Motion-scaled rings and search for lost objects cover uncertain surroundings. Subpriorities in descending order are high expectation (4), high surprise (3), medium ring/search (2), medium surprise (1) and background (0). Requested sides are 16, 32 and 128 pixels for high, mid and low tiers; 64-pixel intermediate subdivisions can occur. The quadtree starts from 128-pixel roots and excludes padding-only blocks. The full-coverage branch uses a 2,025 nominal sentinel and encodes all active 16-pixel cells (actual counts depend on image geometry).
+
+\section{Implementation and training}
+\label{app:implementation}
+
+The aViT-B 720 multi-fovea backbone is frozen. The adapted Cutie small-mega checkpoint replaces the original stride-16 encoder block with aViT features and learned pixel/key projection convolutions, with 393,728 trainable scalars. The reference adapter was trained on DAVIS 2017 train (60 videos) at 480 pixels for 3,000 iterations, batch size two, learning rate $3\times10^{-4}$, with schedule milestones at 2,400 and 2,760 iterations and AMP disabled. Only the two projections were trainable. The proposed policies add no trainable weights. This configuration is shared by dense and sparse arms.
+
+For the exact runtime path we reuse reset-canvas start values and geometry/position-dependent state, omit an all-valid attention mask when applicable, avoid unused auxiliary Cutie work, and reuse eligible reliability and positional quantities. The numerical path of \method{} disables encoder autocast and permits TF32 matrix multiplications. All 300 local raw/optimized dense and fixed-budget video pairs preserve exact masks, token sequences and decision traces. Changing precision is a separate numerical experiment and need not preserve masks. The chosen controller reproduces the earlier development reference masks on all 100 principal clips; the released implementation was additionally checked against the same stored configuration on a synthetic and a real local clip.
+
+\section{Dataset and score details}
+\label{app:datasets}
+
+LVOS uses the official V1 validation archive of 50 videos and 65 initialized objects present in V2, with 30,877 processed stride-five frames. We apply the pinned LVOS J/F/V primitives at native resolution using given object frame ranges and first/final-frame exclusions. One clip contains two object-start times; groups initialize independently and combine with later-group precedence for all arms. The overlap appeared in earlier focus-map work and the full V2 archive was unavailable through the authorized access route when tested. Do not pool these measurements with custom V2 scores.
+
+SegTrack V2 contains 14 videos, 24 tracked objects and 976 processed frames with common 480-short-edge inputs and native-resolution evaluation. We exclude first-frame scores and macro-average object overlap. No controller tuning was performed using these new scores. Overlap with upstream pretraining data is unknown. MOSE validation beyond the initial annotation was unavailable for local official scoring.
+
+Independent validation recomputes scores from saved predictions. The local principal baseline matrix contains 1,225 object-arm scores, 68,733 frame passes and 2,736 calibrated upstream VOST comparisons. Across both T4 and L4 there are 600 video-arm, 1,050 object-arm and 58,914 frame passes with 4,104 direct upstream metric checks. The maximum absolute observed scoring discrepancy in the local and cross-device checks is below $8\times10^{-14}$ percentage points. Published numeric manifests record derived results and reproduction inputs.
+
+\section{Full benchmark tables and paired effects}
+\label{app:full_tables}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Complete seven-arm laptop baseline matrix.} Exact denotes runtime optimizations, default and FP32/TF32 denote distinct numerical paths, and the fixed-budget control uses native-like memory.}
+\label{tab:baseline}
+\resizebox{\linewidth}{!}{\input{tables/baseline.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Complete T4/L4 comparisons.} The dense FP32/TF32 row uses matching encoder precision; timings are within-environment synchronized step latency.}
+\label{tab:cross_device}
+\resizebox{\linewidth}{!}{\input{tables/cross_device.tex}}
+\end{table}
+
+As reported in Tables~\ref{tab:baseline} and \ref{tab:cross_device}, the practical dense-default path is the principal reference. Quality contrasts against it on T4 are $+1.47$ DAVIS J\&F $[-0.92,4.16]$ and $+1.70$ VOST J $[-1.92,5.00]$; on L4 they are $+1.42$ $[-0.94,4.15]$ and $+1.64$ $[-1.91,5.11]$, respectively. Numerical paths are identified separately to avoid attributing precision differences solely to architecture. Quality scores from all arms and paired per-video comparisons accompany the manuscript.
+
+\FloatBarrier
+\section{Memory membership controls and additional paired effects}
+\label{app:membership}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Retrospective exact count-matched controls.} Accepted global write frames and per-object counts match a completed live reference. Since the reference timing is from an earlier baseline session, cross-session timing differences are descriptive.}
+\label{tab:matched}
+\resizebox{\linewidth}{!}{\input{tables/controls.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Exploratory paired video-cluster contrasts.} Matched membership arms compare with online \method{}; additional benchmark rows compare \method{} with optimized default dense. The LVOS lower endpoint is slightly negative ($-0.0008$).}
+\label{tab:additional_ci}
+\resizebox{\linewidth}{!}{\input{tables/contrasts.tex}}
+\end{table}
+
+Intervals are derived by joining identical video/object IDs and resampling whole video clusters 10,000 times (seed 42), preserving original object counts. They are secondary exploratory comparisons and are not adjusted for multiple testing.
+
+\FloatBarrier
+\section{Projection sensitivity and alternate checkpoint}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Reduced-training projection diagnostic.} Three newly initialized adapters use 256-pixel crops and 600 two-frame updates. The reference uses the full training recipe.}
+\label{tab:seeds}
+\resizebox{\linewidth}{!}{\input{tables/seeds.tex}}
+\end{table}
+
+For each diagnostic seed, we train the projection convolutions independently with other weights fixed, using five spaced frames from each of the 60 DAVIS training videos. Annotated two-frame pairs with common identities use cross-entropy and foreground Dice loss, AdamW learning rate $3\times10^{-4}$, and weight decay $10^{-4}$. All three newly trained adapters have lower accuracy than the reference checkpoint. Their mean loss over the final 50 updates is 0.246, 0.236 and 0.256, respectively. This test changes the training recipe and therefore does not isolate seed variance. Transferring the reference adapter to an alternate 720 levelsets checkpoint yields 74.05 DAVIS J\&F, 43.30 VOST J and 25.42 VOST last-quarter J on eight selected diagnostic clips.
+
+\section{Systems diagnostics}
+\label{app:systems}
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Additional local systems measures.} Latencies are ms; encoder and host inclusive are mean per-video medians, first is mean first-frame step, P95 is mean per-video P95, and peak incremental allocation is MiB.}
+\label{tab:timing}
+\resizebox{\linewidth}{!}{\input{tables/timing.tex}}
+\end{table}
+
+The synchronized step timings omit input conversion and the post-step transfer; the host-inclusive metric includes these. Table~\ref{tab:timing} indicates lower encoder and host medians locally, larger first-frame cost and worse VOST P95 for \method{}. Peak incremental allocations are comparable. End-to-end disk I/O, power and energy are not measured.
+
+\paragraph{Further runtime screens.}
+On the laptop, we screened in-place similarity arithmetic, cached key squares, stack caching and dense-only token pooling. Stack caching altered predictions and was excluded. Dense-only pooling preserved the 100 full-set masks and decision/token traces but changed DAVIS and VOST median step by only $+0.053$ and $-0.163$ ms; both intervals cross zero. No additional candidate is incorporated.
+
+On a fixed four-video subset of each of DAVIS and VOST, L4 BF16, FP16 and disabling outer autocast were slower than \method{} with the reference FP32/TF32 path. An implementation-only candidate grouped host transfers, cached resized prior masks and removed redundant diagnostic synchronization. All eight predictions, token/memory/sensory decisions and policy traces were identical to the reference. Mean per-video median steps decreased from 56.09 to 56.01 ms on DAVIS and from 43.26 to 42.53 ms on VOST; dense-default controls were 51.50 and 41.80 ms. Neither reduction met the predeclared selection gate of at least 3\% on both datasets with no primary quality decrease. No full follow-up was triggered. Internal stage timing differs after removing diagnostic barriers. These eight-video screens cannot replace the full-set measurements in Table~\ref{tab:cross_device}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{\textbf{Sampled operator-count diagnostic.} The sampled subsets match the candidate captured layout/fixation to its uninstrumented reference; the stricter subset additionally requires matching memory and sensory decisions. Encoder, planner and step are mean counted GFLOPs.}
+\label{tab:flops}
+\resizebox{\linewidth}{!}{\input{tables/flops.tex}}
+\end{table}
+
+\paragraph{Operation counts.}
+PyTorch \texttt{FlopCounterMode} counts registered operations on four clips (lab-coat, india, 1179\_cut\_onion and 5253\_open\_package). Frames 0, 5, 15, 30, final, and first occurrences of archived spatial decisions intentionally oversample initialization/recovery. The 12 uninstrumented arm replays reproduce masks, tokens and memory/policy traces; instrumentation changes some predictions and layout decisions. Of 31 sampled layouts, 28 match the uninstrumented \method{} layout/fixation, and 21 also belong to clips with matching memory/sensory decisions. On the 28 matched frames, counted encoder work is 121.15 versus 332.92 GFLOPs, and counted step work 339.73 versus 561.09. The stricter 21-frame results are 121.60 versus 344.10 and 359.16 versus 585.80. These counts omit unregistered operations and CPU quadtree cost; sampling, temporal representations and counter-induced numerical changes limit their interpretation. A separate fixed-budget configuration diagnostic in the bear sequence used 1,125 dense versus 256 mixed tiles (299.39 versus 59.22 counted encoder GFLOPs and 426.25 versus 186.20 step GFLOPs). It is a one-frame diagnostic of that configuration.
+
+\section{Complete evaluation scope}
+
+The saved local study comprises the seven-arm fair baseline (700 video-arm runs), memory factorial (1,000), upstream adaptive comparison (500 plus 100 actual-detector), residual runtime comparison (200 full), reduced projection evaluation (400), alternate checkpoint pilot (8), matched memory controls (200 full), LVOS overlap (150) and SegTrack (42). The two cloud-device full comparisons add 600 independently verified video arms. The read-only failure audit analyzes saved predictions. The later L4 screens add 64 separately verified video-arm runs, 160 object-arm records and 6,160 frame passes. Negative outcomes are retained in the accompanying results.
+
+\FloatBarrier
+\end{document}

@@ -1,0 +1,68 @@
+{
+  "phase": "precision_pilot",
+  "video_arms": 40,
+  "objects": 100,
+  "frames": 3850,
+  "upstream_checks": 180,
+  "max_metric_error": 5.684341886080802e-14,
+  "decisions": [
+    {
+      "candidate": "latest_bf16",
+      "davis": {
+        "accuracy_delta": {
+          "JF": 0.08804089070125087
+        },
+        "speed_improvement": -0.09018609779346276,
+        "vs_dense_speed_ratio": 0.8746378163845826
+      },
+      "vost": {
+        "accuracy_delta": {
+          "J": 0.5912793056654095,
+          "Jlast": 1.59993965475525
+        },
+        "speed_improvement": -0.06621484308953773,
+        "vs_dense_speed_ratio": 0.9008895413731255
+      },
+      "qualifies": false
+    },
+    {
+      "candidate": "latest_fp16",
+      "davis": {
+        "accuracy_delta": {
+          "JF": 0.017674976783013108
+        },
+        "speed_improvement": -0.10838381306822797,
+        "vs_dense_speed_ratio": 0.8602777997879407
+      },
+      "vost": {
+        "accuracy_delta": {
+          "J": 0.41155339970327276,
+          "Jlast": 0.3008135235424092
+        },
+        "speed_improvement": -0.08692750255133652,
+        "vs_dense_speed_ratio": 0.8837220502209029
+      },
+      "qualifies": false
+    },
+    {
+      "candidate": "latest_outer_off",
+      "davis": {
+        "accuracy_delta": {
+          "JF": -0.10162272988824839
+        },
+        "speed_improvement": -0.062048601955632554,
+        "vs_dense_speed_ratio": 0.8978101249520186
+      },
+      "vost": {
+        "accuracy_delta": {
+          "J": 0.4239739802144129,
+          "Jlast": 0.3449799862999363
+        },
+        "speed_improvement": -0.0568659457356715,
+        "vs_dense_speed_ratio": 0.9088586919389585
+      },
+      "qualifies": false
+    }
+  ],
+  "selected": null
+}

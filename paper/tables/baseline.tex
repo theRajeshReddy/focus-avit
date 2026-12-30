@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{DAVIS} & \multicolumn{4}{c}{VOST} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Method & $J\&F$ & Tokens & ms & $J$ & $J_{last}$ & Tokens & ms \\
+\midrule
+Dense, default & 82.32 & 1114.5 & 126.70 & 34.39 & 21.58 & 1327.5 & 131.78 \\
+Dense, default + exact & 82.32 & 1114.5 & 119.72 & 34.39 & 21.58 & 1327.5 & 123.92 \\
+Dense, TF32 & 82.47 & 1114.5 & 173.30 & 34.61 & 22.17 & 1327.5 & 193.46 \\
+Dense, TF32 + exact & 82.47 & 1114.5 & 166.14 & 34.61 & 22.17 & 1327.5 & 186.04 \\
+Fixed-budget focus & 81.55 & 251.2 & 134.82 & 33.39 & 21.07 & 247.0 & 136.82 \\
+Fixed-budget focus + exact & 81.55 & 251.2 & 126.36 & 33.39 & 21.07 & 247.0 & 128.26 \\
+\textbf{Focus-aViT} & 83.87 & 280.0 & 113.34 & 36.24 & 25.01 & 347.6 & 118.30 \\
+\bottomrule
+\end{tabular}

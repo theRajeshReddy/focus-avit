@@ -1,0 +1,10 @@
+numpy
+Pillow
+opencv-python-headless
+scipy
+psutil
+hydra-core==1.3.2
+einops
+PyYAML
+tqdm
+huggingface_hub

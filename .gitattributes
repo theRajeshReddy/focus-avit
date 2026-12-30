@@ -1,0 +1,10 @@
+# Preserve scientific evidence and generated artifacts byte-for-byte.
+paper_evidence/** -text
+paper/tables/** -text
+paper/main.tex -text
+paper/main.bbl -text
+paper/references.bib -text
+paper/flops_audit_replay/** -text
+*.pdf -text
+*.pt -text
+*.png -text

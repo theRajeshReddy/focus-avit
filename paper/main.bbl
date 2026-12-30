@@ -1,0 +1,145 @@
+\begin{thebibliography}{10}
+
+\bibitem{bolya2023tome}
+Daniel Bolya, Cheng-Yang Fu, Xiaoliang Dai, Peizhao Zhang, Christoph
+  Feichtenhofer, and Judy Hoffman.
+\newblock {Token Merging}: Your {ViT} but faster.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2023.
+
+\bibitem{cheng2024cutie}
+Ho~Kei Cheng, Seoung~Wug Oh, Brian Price, Joon-Young Lee, and Alexander
+  Schwing.
+\newblock {Putting the Object Back} into video object segmentation.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, 2024.
+
+\bibitem{cheng2022xmem}
+Ho~Kei Cheng and Alexander~G. Schwing.
+\newblock {XMem}: Long-term video object segmentation with an
+  {Atkinson-Shiffrin} memory model.
+\newblock In {\em European Conference on Computer Vision (ECCV)}, 2022.
+
+\bibitem{dutson2023eventful}
+Matthew Dutson, Yin Li, and Mohit Gupta.
+\newblock {Eventful Transformers}: Leveraging temporal redundancy in vision
+  transformers.
+\newblock In {\em Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, 2023.
+
+\bibitem{fry2026avit}
+Nicholas Fry, Shinjeong Kim, Maciej Lewandowski, Marwan Taher, Piotr Dudek,
+  Paul H.~J. Kelly, and Andrew~J. Davison.
+\newblock {Active Vision Transformers}.
+\newblock {\em arXiv preprint arXiv:2611.39952}, 2026.
+
+\bibitem{hong2023lvos}
+Lingyi Hong, Wenchao Chen, Zhongying Liu, Wei Zhang, Pinxue Guo, Zhaoyu Chen,
+  and Wenqiang Zhang.
+\newblock {LVOS}: A benchmark for long-term video object segmentation.
+\newblock In {\em Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, pages 13480--13492, 2023.
+
+\bibitem{hong2026lvosv2}
+Lingyi Hong, Zhongying Liu, Wenchao Chen, Chenzhi Tan, Yuang Feng, Xinyu Zhou,
+  Pinxue Guo, Jinglun Li, Zhaoyu Chen, Shuyong Gao, Wei Zhang, and Wenqiang
+  Zhang.
+\newblock {LVOS}: A benchmark for large-scale long-term video object
+  segmentation.
+\newblock {\em IEEE Transactions on Pattern Analysis and Machine Intelligence
+  (TPAMI)}, 48(1):946--961, 2026.
+
+\bibitem{jocher2024yolo11}
+Glenn Jocher and Jing Qiu.
+\newblock Ultralytics {YOLO11}.
+\newblock Software (ultralytics 8.4.211),
+  \url{https://github.com/ultralytics/ultralytics}, 2024.
+\newblock Used for \texttt{yolo11n.pt} + ByteTrack benchmark detections.
+
+\bibitem{focus2026focusedcv}
+Harsha Karipineni and Rajesh~Reddy Chintha.
+\newblock {Focus Only on What's Important}: Training-free focus maps for frozen
+  vision transformers in long-video object segmentation.
+\newblock {\em arXiv preprint arXiv:2611.34863}, 2026.
+
+\bibitem{li2013segtrack}
+Fuxin Li, Taeyoung Kim, Ahmad Humayun, David Tsai, and James~M. Rehg.
+\newblock Video segmentation by tracking many figure-ground segments.
+\newblock In {\em Proceedings of the IEEE International Conference on Computer
+  Vision}, 2013.
+
+\bibitem{liang2022evit}
+Youwei Liang, Chongjian Ge, Zhan Tong, Yibing Song, Jue Wang, and Pengtao Xie.
+\newblock Not all patches are what you need: Expediting vision transformers via
+  token reorganizations.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2022.
+
+\bibitem{liu2025livos}
+Qin Liu, Jianfeng Wang, Zhengyuan Yang, Linjie Li, Kevin Lin, Marc Niethammer,
+  and Lijuan Wang.
+\newblock {LiVOS}: Light video object segmentation with gated linear matching.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, 2025.
+
+\bibitem{norouzi2024algm}
+Narges Norouzi, Svetlana Orlova, Daan de~Geus, and Gijs Dubbelman.
+\newblock {ALGM}: Adaptive local-then-global token merging for efficient
+  semantic segmentation with plain vision transformers.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pages 15773--15782, 2024.
+
+\bibitem{oh2019stm}
+Seoung~Wug Oh, Joon-Young Lee, Ning Xu, and Seon~Joo Kim.
+\newblock Video object segmentation using {Space-Time Memory Networks}.
+\newblock In {\em Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, 2019.
+
+\bibitem{ponttuset2017davis}
+Jordi Pont-Tuset, Federico Perazzi, Sergi Caelles, Pablo Arbel{\'a}ez, Alex
+  Sorkine-Hornung, and Luc Van~Gool.
+\newblock The 2017 {DAVIS} challenge on video object segmentation.
+\newblock {\em arXiv preprint arXiv:1704.00675}, 2017.
+
+\bibitem{rao2021dynamicvit}
+Yongming Rao, Wenliang Zhao, Benlin Liu, Jiwen Lu, Jie Zhou, and Cho-Jui Hsieh.
+\newblock {DynamicViT}: Efficient vision transformers with dynamic token
+  sparsification.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2021.
+
+\bibitem{ravi2025sam2}
+Nikhila Ravi, Valentin Gabeur, Yuan-Ting Hu, Ronghang Hu, Chaitanya Ryali,
+  Tengyu Ma, Haitham Khedr, Roman R{\"a}dle, Chloe Rolland, Laura Gustafson,
+  Eric Mintun, Junting Pan, Kalyan~Vasudev Alwala, Nicolas Carion, Chao-Yuan
+  Wu, Ross Girshick, Piotr Doll{\'a}r, and Christoph Feichtenhofer.
+\newblock {SAM 2}: Segment anything in images and videos.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
+
+\bibitem{ronen2023quadformer}
+Tomer Ronen, Omer Levy, and Avram Golbert.
+\newblock {Vision Transformers} with mixed-resolution tokenization.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition Workshops (CVPRW)}, 2023.
+
+\bibitem{tokmakov2023vost}
+Pavel Tokmakov, Jie Li, and Adrien Gaidon.
+\newblock Breaking the object in video object segmentation.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition}, 2023.
+
+\bibitem{zhang2022bytetrack}
+Yifu Zhang, Peize Sun, Yi~Jiang, Dongdong Yu, Fucheng Weng, Zehuan Yuan, Ping
+  Luo, Wenyu Liu, and Xinggang Wang.
+\newblock {ByteTrack}: Multi-object tracking by associating every detection
+  box.
+\newblock In {\em European Conference on Computer Vision (ECCV)}, 2022.
+
+\bibitem{zhou2024rmem}
+Junbao Zhou, Ziqi Pang, and Yu-Xiong Wang.
+\newblock {RMem}: Restricted memory banks improve video object segmentation.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition}, 2024.
+
+\end{thebibliography}

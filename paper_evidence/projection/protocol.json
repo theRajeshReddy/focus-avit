@@ -1,0 +1,12 @@
+{
+  "source": "4d8e0c675e22ff088e5085dbf6494e344cf1779aeefd6f3421f6587292886c5b",
+  "seeds": [
+    17,
+    42,
+    73
+  ],
+  "steps": 600,
+  "size": 256,
+  "optimizer": "AdamW lr 3e-4 weight decay 1e-4",
+  "train": "official DAVIS 2017 train only; five uniformly spaced annotated frames per video; fixed two-frame pairs with common annotated objects; 256 square input; frozen pretrained multi-fovea encoder and all nonprojection Cutie parameters; two newly initialized projection convs, joint segmentation cross-entropy plus foreground dice. No validation selection. Full DAVIS and VOST each seed."
+}

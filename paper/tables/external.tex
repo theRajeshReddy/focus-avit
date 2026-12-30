@@ -1,0 +1,11 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{LVOS V1} & \multicolumn{3}{c}{SegTrack V2} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Method & $J\&F$ & Tokens & ms & $J$ & Tokens & ms \\
+\midrule
+Dense, default + exact & 46.09 & 1138.8 & 111.38 & 91.21 & 1276.1 & 119.20 \\
+Dense, TF32 + exact & 45.72 & 1138.8 & 161.09 & 91.29 & 1276.1 & 177.90 \\
+Focus-aViT & 50.44 & 278.6 & 108.93 & 87.72 & 246.1 & 101.20 \\
+\bottomrule
+\end{tabular}

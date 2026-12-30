@@ -1,0 +1,16 @@
+{
+  "arms": [
+    "dense_default_fast",
+    "dense_tf32_fast",
+    "latest"
+  ],
+  "datasets": {
+    "davis": 30,
+    "vost": 70
+  },
+  "gpu": [
+    "T4",
+    "L4"
+  ],
+  "source": "same frozen checkpoints, masks, frame preprocessing and policy as complete local publication study; arm order rotated; independent scoring after transfer"
+}

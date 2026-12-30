@@ -1,0 +1,32 @@
+{
+  "phase": "system_pilot",
+  "video_arms": 24,
+  "objects": 60,
+  "frames": 2310,
+  "upstream_checks": 72,
+  "max_metric_error": 4.263256414560601e-14,
+  "decisions": [
+    {
+      "candidate": "latest_exact",
+      "davis": {
+        "accuracy_delta": {
+          "JF": 0.0
+        },
+        "speed_improvement": 0.0015274937557887558,
+        "vs_dense_speed_ratio": 0.919629574916233
+      },
+      "vost": {
+        "accuracy_delta": {
+          "J": 0.0,
+          "Jlast": 0.0
+        },
+        "speed_improvement": 0.01700207699040257,
+        "vs_dense_speed_ratio": 0.9829758019769056
+      },
+      "qualifies": false,
+      "exact_parity_count": 8,
+      "exact_parity_total": 8
+    }
+  ],
+  "selected": null
+}

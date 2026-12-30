@@ -1,0 +1,26 @@
+{
+  "pilot": {
+    "davis": [
+      "lab-coat",
+      "india",
+      "gold-fish",
+      "cows"
+    ],
+    "vost": [
+      "1179_cut_onion",
+      "5253_open_package",
+      "5118_squeeze_bag",
+      "1206_cut_mango"
+    ]
+  },
+  "precision": [
+    "tf32",
+    "default",
+    "fp16",
+    "outer_off"
+  ],
+  "control": "dense default-fast and current latest TF32",
+  "profile": "first pilot clip of each dataset, 32 frames after uninstrumented timing",
+  "gate": "Candidate must improve mean steady median step by >=3% relative to latest on both pilot datasets, and no reduction in object-weighted DAVIS J&F or VOST J/J-last; selection by mean relative speedup. Full follow-up repeats dense, latest and selected candidate on all 100 videos. Final acceptance requires no loss on primary quality metrics versus measured latest and >=3% faster on both datasets.",
+  "CU_budget": "Pilot hard cap 2.5 CU; full follow-up cap 5.5 CU (including transfer); stop after each run. No runs if pilot does not qualify."
+}

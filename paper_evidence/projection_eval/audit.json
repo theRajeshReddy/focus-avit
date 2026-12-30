@@ -1,0 +1,1 @@
+{"phase": "projection_eval", "video_arms": 400, "object_arms": 700, "frames": 39276, "unique_masks": 400, "upstream_checks": 2736, "max_metric_error": 5.684341886080802e-14, "fast_parity": []}

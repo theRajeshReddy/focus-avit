@@ -1,0 +1,106 @@
+{
+  "selected": "dense_token_pool",
+  "eligible": [
+    {
+      "arm": "reference",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.56873749963415,
+      "host_ms": 132.40873749236926
+    },
+    {
+      "arm": "inplace_similarity",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 126.03717499587219,
+      "host_ms": 132.9614500009484
+    },
+    {
+      "arm": "key_square_only",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.4685062540375,
+      "host_ms": 132.14009375406022
+    },
+    {
+      "arm": "dense_token_pool",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.19666249681904,
+      "host_ms": 131.92843749675376
+    }
+  ],
+  "results": [
+    {
+      "arm": "reference",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.56873749963415,
+      "host_ms": 132.40873749236926
+    },
+    {
+      "arm": "inplace_similarity",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 126.03717499587219,
+      "host_ms": 132.9614500009484
+    },
+    {
+      "arm": "key_square_only",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.4685062540375,
+      "host_ms": 132.14009375406022
+    },
+    {
+      "arm": "stack_only",
+      "videos": 8,
+      "exact": 0,
+      "decisions": 3,
+      "tokens": 2,
+      "policy": 0,
+      "historical": 8,
+      "step_ms": 125.04844374961976,
+      "host_ms": 131.80384374936693
+    },
+    {
+      "arm": "dense_token_pool",
+      "videos": 8,
+      "exact": 8,
+      "decisions": 8,
+      "tokens": 8,
+      "policy": 8,
+      "historical": 8,
+      "step_ms": 125.19666249681904,
+      "host_ms": 131.92843749675376
+    }
+  ]
+}

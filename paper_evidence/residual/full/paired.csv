@@ -1,0 +1,14 @@
+dataset,arm,baseline,metric,delta,lo,hi,positive,negative,ties
+davis,dense_token_pool,reference,JF,0.0,0.0,0.0,0,0,30
+davis,dense_token_pool,reference,J,0.0,0.0,0.0,0,0,30
+davis,dense_token_pool,reference,F,0.0,0.0,0.0,0,0,30
+davis,dense_token_pool,reference,step_ms,0.05277833164048692,-0.6648351661472891,0.7722362528875233,16,14,0
+davis,dense_token_pool,reference,host_ms,-0.09577666642144322,-0.8199864955167868,0.5993758747717943,18,12,0
+davis,dense_token_pool,reference,p95,-0.09313949742742361,-2.532880953441533,2.2830116557415754,17,13,0
+davis,dense_token_pool,reference,tokens,0.0,0.0,0.0,0,0,30
+vost,dense_token_pool,reference,J,0.0,0.0,0.0,0,0,70
+vost,dense_token_pool,reference,Jlast,0.0,0.0,0.0,0,0,70
+vost,dense_token_pool,reference,step_ms,-0.16313499966469994,-0.5241997836232518,0.15270291393140453,37,33,0
+vost,dense_token_pool,reference,host_ms,-0.12416071487158271,-0.485884072373405,0.199634001234829,40,30,0
+vost,dense_token_pool,reference,p95,-1.2188009979477663,-2.664144328886835,0.16631108840635758,22,48,0
+vost,dense_token_pool,reference,tokens,0.0,0.0,0.0,0,0,70

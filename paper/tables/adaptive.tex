@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{DAVIS} & \multicolumn{4}{c}{VOST} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Method & $J\&F$ & Tokens & ms & $J$ & $J_{last}$ & Tokens & ms \\
+\midrule
+U-IID 1 reset & 48.53 & 97.0 & 110.63 & 14.64 & 13.68 & 97.0 & 97.91 \\
+U-IID 3 reset & 63.97 & 291.0 & 201.57 & 19.32 & 13.93 & 291.0 & 182.58 \\
+U-IID 3 carry & 68.12 & 291.0 & 200.69 & 21.27 & 15.38 & 291.0 & 183.25 \\
+Object-tile mask proxy & 80.84 & 229.4 & 126.10 & 31.72 & 17.69 & 198.8 & 114.21 \\
+Object-tile YOLO + tracker & 78.44 & 229.9 & 140.61 & 29.51 & 18.18 & 206.2 & 131.89 \\
+Focus-aViT & 83.87 & 280.0 & 117.44 & 36.24 & 25.01 & 347.6 & 108.91 \\
+\bottomrule
+\end{tabular}

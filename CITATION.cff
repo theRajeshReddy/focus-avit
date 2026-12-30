@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Focus-aViT in your research, please cite the accompanying manuscript."
+title: "Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation"
+type: software
+authors:
+  - family-names: Chintha
+    given-names: Rajesh Reddy
+  - family-names: Karipineni
+    given-names: Harsha
+repository-code: "https://github.com/theRajeshReddy/focus-avit"
+url: "https://therajeshreddy.github.io/focus-avit-site/"
+license: MIT
+preferred-citation:
+  type: unpublished
+  title: "Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation"
+  authors:
+    - family-names: Chintha
+      given-names: Rajesh Reddy
+    - family-names: Karipineni
+      given-names: Harsha
+  year: 2026
+  url: "https://github.com/theRajeshReddy/focus-avit"

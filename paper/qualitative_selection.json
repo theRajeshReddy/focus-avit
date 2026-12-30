@@ -1,0 +1,15 @@
+{
+  "selection": "largest positive and negative per-video DAVIS J&F deltas, midpoint frame",
+  "examples": [
+    {
+      "video": "soapbox",
+      "delta": 21.49675594334154,
+      "frame": 49
+    },
+    {
+      "video": "india",
+      "delta": -10.327881306942402,
+      "frame": 40
+    }
+  ]
+}
