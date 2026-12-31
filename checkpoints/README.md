@@ -6,7 +6,7 @@ The included `proj_patch.pt` contains the four learned replacement projection te
 Projection training used DAVIS 2017 train, 3,000 iterations, AMP disabled, learning rate
 3e-4 and batch size 2. See the manuscript for the training protocol and limitations.
 
-Follow the root README to obtain the public Cutie small-mega checkpoint and reconstruct
+Follow [the reproduction guide](../docs/REPRODUCE.md) to obtain the public Cutie small-mega checkpoint and reconstruct
 the archived checkpoint using PyTorch 2.6.0. The intermediate filename
 `avit720_proj_only.pth` preserves the serialization filename; move it to
 `inputs/proj.pth` for inference. SHA-256 of the reconstructed file:

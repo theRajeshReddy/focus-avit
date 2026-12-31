@@ -9,13 +9,12 @@
   <a href="docs/REPRODUCE.md">Reproduce</a> ·
   <a href="#citation">Citation</a>
 </p>
-<p align="center"><a href="LICENSE"><img alt="MIT code license" src="https://img.shields.io/badge/Code%20license-MIT-1e40af?style=flat-square"></a></p>
 
-Focus-aViT is an online controller that directs a frozen Active Vision Transformer to spend fine-resolution tokens around predicted objects, increases coverage when tracking deteriorates, and selectively updates persistent object memory in projection-adapted Cutie.
+Focus-aViT uses previous segmentation predictions to allocate spatial tokens in a frozen Active Vision Transformer. When tracking becomes unreliable, it increases spatial coverage. A separate reliability rule controls object-memory writes in projection-adapted Cutie. The controller adds no trainable weights.
 
 <p align="center"><img src="docs/figures/quality_tokens.png" width="100%" alt="Paired quality changes, token ratios and step speedups across tested GPUs"></p>
 
-The paper reports approximately 74–75% fewer noninitial tokens and device-dependent latency across 100 DAVIS/VOST development videos. Paired quality intervals include zero. The L4 results show a practical dense latency advantage.
+Across 100 DAVIS and VOST development videos, the controller uses approximately 74–75% fewer noninitial spatial tokens. On T4 it is 2.76–3.47× faster than the practical dense baseline; on L4 step latency is 1.2–4.7% higher. Paired quality intervals span zero.
 
 ## Method
 
@@ -27,15 +26,9 @@ The paper reports approximately 74–75% fewer noninitial tokens and device-depe
 
 Read the [method guide](docs/METHOD.md) and [manuscript](paper/main.pdf).
 
-## Interactive demonstration
-
-<p align="center"><img src="docs/figures/synthetic_demo.png" width="80%" alt="Synthetic video frame with actual mask-guided mixed-resolution layout"></p>
-
-Explore dense and mask-guided layouts on the [project page](https://therajeshreddy.github.io/focus-avit-site/#demo) or run the [CPU demonstration](docs/DEMO.md). Synthetic inputs illustrate spatial allocation and do not measure segmentation accuracy.
-
 ## Results
 
-Full DAVIS (30 videos) and VOST (70 videos) comparisons on an RTX 3050 Laptop GPU, NVIDIA T4 and NVIDIA L4, using identical checkpoint tensors and policies.
+The 30 DAVIS and 70 VOST validation videos informed development. All primary comparisons share the frozen aViT backbone and adapted Cutie readout. Quality is DAVIS J&F or VOST J; step times are in milliseconds.
 
 | GPU | Dataset | Dense quality | Focus-aViT quality | Dense step ms | Focus-aViT step ms | Dense / Focus-aViT |
 |---|---|---:|---:|---:|---:|---:|
@@ -46,29 +39,17 @@ Full DAVIS (30 videos) and VOST (70 videos) comparisons on an RTX 3050 Laptop GP
 | L4 | DAVIS J&F | 82.47 | 83.89 | 49.47 | 50.08 | 0.99× |
 | L4 | VOST J | 34.50 | 36.14 | 46.28 | 48.45 | 0.96× |
 
-The default dense comparison is the practical baseline. A matched FP32/TF32 software precision comparison is also reported in the paper. Quality point estimates improve on all six device/dataset comparisons, with paired confidence intervals spanning zero. The L4 VOST step latency is higher than the default dense baseline, with a paired interval supporting that difference. Realized noninitial tokens decrease by roughly 74–75% across these benchmark environments.
+Quality point estimates are higher in all six comparisons, with paired confidence intervals spanning zero. The paper also reports a matched-precision dense comparison. On the 50-video LVOS V1 overlap, Focus-aViT scores 50.44 versus 46.09 J&F; on SegTrack V2 it scores 87.72 versus 91.21 J.
 
-- [Manuscript PDF](paper/main.pdf)
-- [Project website](https://therajeshreddy.github.io/focus-avit-site/)
-- [Manuscript source](paper/main.tex)
-- [Full cross-device summary](paper_evidence/cross_device/combined_summary.csv)
-- [Reproduction instructions](paper/REPRODUCE.md)
-
-## L4 numerical and runtime diagnostics
-
-The separate eight-video L4 precision and runtime study did not qualify any new candidate under
-the 3% improvement gate. The exact-runtime trial preserved predictions on all eight clips.
-The full results above remain the primary comparison.
-[Pilot evidence and reproduction](paper_evidence/l4_targeted/README.md).
-
+See [all benchmark and ablation results](docs/RESULTS.md) and the [L4 precision and runtime study](paper_evidence/l4_targeted/README.md).
 
 <p align="center"><img src="docs/figures/qualitative.png" width="100%" alt="Selected positive and negative DAVIS tracking outcomes"></p>
 
-The qualitative examples show the largest positive and negative per-video differences. The [results guide](docs/RESULTS.md) links the complete benchmark and ablation evidence.
+The two DAVIS examples have the largest positive and negative per-video J&F differences.
 
 ## Quick start
 
-For the CPU-only demo, install PyTorch and NumPy in a virtual environment:
+The [interactive demo](https://therajeshreddy.github.io/focus-avit-site/#demo) illustrates the spatial allocation rule on a synthetic sequence. To run it locally, use a Python virtual environment:
 
 ```bash
 python -m pip install torch numpy pillow
@@ -76,14 +57,15 @@ python examples/check_evidence.py
 python examples/token_layout.py --output outputs/demo
 ```
 
-For full CUDA inference, checkpoint reconstruction, data acquisition, exact source revisions and verification commands, follow [the benchmark reproduction guide](docs/REPRODUCE.md). The [paper build guide](paper/REPRODUCE.md) describes CPU-only table and figure regeneration.
+The CPU demo requires no trained model or dataset. For full CUDA inference, follow [benchmark reproduction](docs/REPRODUCE.md). To regenerate the tables or compile the manuscript, follow [paper reproduction](paper/REPRODUCE.md).
 
 ## Repository overview
 
 | Path | Contents |
 | --- | --- |
 | `inputs/focus_avit/`, `focus_runtime/`, `harness.py` | Spatial planning, mixed-resolution encoding and memory control |
-| `benchmark/`, `vost70/` | Benchmark runners and evaluation |
+| `benchmark/`, `vost70/`, `verify.py` | Cross-device benchmark runners and evaluation |
+| `local_study/` | Baseline, ablation and supplementary benchmark scripts |
 | `checkpoints/` | Projection patch and checkpoint reconstruction |
 | `paper_evidence/` | Verified numerical evidence and SHA-256 manifest |
 | `paper/` | Manuscript, figures, tables and build scripts |

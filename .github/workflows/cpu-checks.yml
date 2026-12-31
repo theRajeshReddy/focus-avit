@@ -17,3 +17,10 @@ jobs:
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install numpy pillow
       - run: python examples/token_layout.py --output outputs/demo
+      - name: Regenerate manuscript tables
+        working-directory: paper
+        run: |
+          python build_evidence.py --evidence ../paper_evidence --tables-only
+          python build_cross_device.py --evidence ../paper_evidence
+          python build_main_results.py --evidence ../paper_evidence
+          git diff --exit-code -- tables

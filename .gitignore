@@ -39,3 +39,25 @@ segtrack_cache/
 local_study/protocol.json
 local_study/failure_audit/
 local_study/projection_eval/
+# Supplementary benchmark inputs and generated outputs
+local_study/detector/
+local_study/lvos_v1/
+local_study/segtrack/
+local_study/projection/
+local_study/alternate_backbone/
+local_study/residual/
+local_study/profile/
+local_study/lvos_evaluator/
+local_study/lvos_valid_meta.json
+local_study/yolo_config/
+local_study/*.pt
+publication_detector_deps/
+encoder_cutie_optimization/
+inputs/*.zip
+results/
+verified.csv
+*.npz
+*.tmp
+*.zip
+.env
+.env.*
