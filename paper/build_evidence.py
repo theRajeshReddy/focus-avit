@@ -270,7 +270,7 @@ def qualitative_figure(root, davis):
     from PIL import Image
     from reportlab.lib.utils import ImageReader
     figure_dependencies()
-    pdf = canvas.Canvas(str(FIGURES / "qualitative.pdf"), pagesize=(448, 225), initialFontName="FigureSans")
+    pdf = canvas.Canvas(str(FIGURES / "qualitative.pdf"), pagesize=(448, 237), initialFontName="FigureSans")
     palette = np.array([[0, 0, 0], [36, 196, 214], [241, 146, 71], [162, 134, 240],
                         [112, 205, 110], [240, 103, 151], [231, 209, 89]], dtype=float)
     for row, video in enumerate(examples):
@@ -285,7 +285,7 @@ def qualitative_figure(root, davis):
         rgb = np.asarray(Image.open(image_paths[frame]).convert("RGB"))
         gt = np.asarray(Image.open(annotation_paths[frame]))
         assert rgb.shape[:2] == gt.shape == pred[frame].shape == reference[frame].shape
-        y = 111 - row * 108
+        y = 123 - row * 120
         pdf.setFillColor(colors.HexColor("#15243A"))
         pdf.setFont("FigureSansBold", 9)
         pdf.drawString(3, y+99,
@@ -375,7 +375,7 @@ def main():
         d, v = select(baseline, arm, "davis"), select(baseline, arm, "vost")
         rows.append([label, number(d, "JF"), number(d, "tokens", 1), number(d, "step_ms"),
                      number(v, "J"), number(v, "Jlast"), number(v, "tokens", 1), number(v, "step_ms")])
-    heading = [r"Method", r"$J\&F$", "Tokens", "ms", "$J$", "$J_{last}$", "Tokens", "ms"]
+    heading = [r"Method", r"$J\&F$", "Tokens", "ms", "$J$", r"$J_{\mathrm{last}}$", "Tokens", "ms"]
     write_table("baseline", "@{}lrrrrrrr@{}", heading, rows, ("DAVIS", 3, "VOST", 4))
 
     rows = []
@@ -404,7 +404,7 @@ def main():
         d, v = select(memory, arm, "davis"), select(memory, arm, "vost")
         rows.append([name, number(d, "JF"), number(d, "step_ms"), number(v, "J"),
                      number(v, "Jlast"), number(v, "step_ms")])
-    write_table("memory", "@{}lrrrrr@{}", ["Method", r"$J\&F$", "ms", "$J$", "$J_{last}$", "ms"], rows,
+    write_table("memory", "@{}lrrrrr@{}", ["Method", r"$J\&F$", "ms", "$J$", r"$J_{\mathrm{last}}$", "ms"], rows,
                 ("DAVIS", 2, "VOST", 3))
 
     rows = []
@@ -421,7 +421,7 @@ def main():
     d, v = select(baseline, "latest", "davis"), select(baseline, "latest", "vost")
     rows.insert(0, ["Focus-aViT (online)", number(d, "JF"), number(d, "step_ms"),
                     number(v, "J"), number(v, "Jlast"), number(v, "step_ms")])
-    write_table("controls", "@{}lrrrrr@{}", ["Method", r"$J\&F$", "ms", "$J$", "$J_{last}$", "ms"], rows,
+    write_table("controls", "@{}lrrrrr@{}", ["Method", r"$J\&F$", "ms", "$J$", r"$J_{\mathrm{last}}$", "ms"], rows,
                 ("DAVIS", 2, "VOST", 3))
 
     rows = []
@@ -442,7 +442,7 @@ def main():
         d, v = select(projections, arm, "davis"), select(projections, arm, "vost")
         rows.append([label, number(d, "JF"), number(d, "step_ms"), number(v, "J"),
                      number(v, "Jlast"), number(v, "step_ms")])
-    write_table("seeds", "@{}lrrrrr@{}", ["Projection", r"$J\&F$", "ms", "$J$", "$J_{last}$", "ms"], rows,
+    write_table("seeds", "@{}lrrrrr@{}", ["Projection", r"$J\&F$", "ms", "$J$", r"$J_{\mathrm{last}}$", "ms"], rows,
                 ("DAVIS", 2, "VOST", 3))
 
     rows = []
@@ -461,7 +461,7 @@ def main():
     for ds, arm, _, metric, delta, lo, hi in contrasts:
         labels = {"davis": "DAVIS", "vost": "VOST", "lvos_v1": "LVOS V1", "segtrack": "SegTrack"}
         arms = {"random_membership": "Random membership", "periodic_membership": "Periodic membership", "latest": "Focus-aViT"}
-        metrics = {"JF": r"J\&F", "Jlast": "J-last", "J": "J"}
+        metrics = {"JF": r"J\&F", "Jlast": r"$J_{\mathrm{last}}$", "J": "J"}
         lines.append([labels.get(ds,esc(ds)), arms.get(arm,esc(arm)), metrics.get(metric,esc(metric)), interval((delta, lo, hi))])
     write_table("contrasts", "@{}lllr@{}", ["Dataset", "Arm", "Metric", r"Paired effect [95\% CI]"], lines)
     flops_table()

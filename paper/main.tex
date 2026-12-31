@@ -122,7 +122,7 @@ Starting from disjoint active 128-pixel root boxes, the quadtree refines boxes t
 
 \subsection{Conditional recovery policy}
 
-For each tracked object $i$ at frame $t$, define hard-mask area $A_{i,t}$ and confidence $c_{i,t}$ as the mean maximum-class probability over its predicted pixels (zero for empty masks). With reference area $R_{i,t}$, consecutive ratio $s_{i,t}$, area ratio $r_{i,t}$ and mask intersection-over-union $o_{i,t}$,
+For each tracked object $i$ at frame $t$, define hard-mask area $A_{i,t}$ and confidence $c_{i,t}$ as the mean maximum-class probability over its predicted pixels (zero for empty masks). With reference area $R_{i,t}$, consecutive ratio $s_{i,t}$, area ratio $r_{i,t}$ and consecutive hard-mask IoU $o_{i,t}$ (self-IoU at initialization),
 \begin{equation}
   r_{i,t}=\frac{A_{i,t}}{\max(R_{i,t},1)},\qquad
   s_{i,t}=\frac{A_{i,t}}{\max(A_{i,t-1},1)}.
@@ -134,7 +134,7 @@ The reference is initialized from the first annotation, and is replaced by $0.9R
   R_t^{\mathrm{lost}}&=\bigvee_i\left(A_{i,t}=0\lor
                   (r_{i,t}<0.2\land c_{i,t}<0.85)\right).
 \end{align}
-These flags are evaluated after producing the frame's prediction and used for the next frame. The thresholds are shared heuristic settings for the reported configuration, whose development used DAVIS and VOST. Table~\ref{tab:policy} lists the ordered decision rule. The first annotated frame is dense, independent of flags. The six-frame limit applies between subsequent dense fallback requests; the first fallback is immediately eligible after initialization. The periodic RGB branch refreshes background information every 12th noninitial frame when otherwise stable. The RGB planner is reinitialized using stored prior RGB and the earlier prediction when the branch resumes after a gap.
+These flags are evaluated after producing the frame's prediction and used for the next frame. The thresholds are shared heuristic settings for the reported configuration, whose development used DAVIS and VOST. Table~\ref{tab:policy} lists the ordered decision rule. The first annotated frame is dense, independent of flags. Dense fallbacks have a six-frame minimum interval. The first is eligible immediately after initialization. The periodic RGB branch refreshes background information every 12th noninitial frame when otherwise stable. The RGB planner is reinitialized using stored prior RGB and the earlier prediction when the branch resumes after a gap.
 
 \begin{table}[!htbp]
 \centering\small
@@ -173,7 +173,7 @@ Let $a_{i,0}$ be the area from initialization. At a candidate write, the eligibl
 \end{equation}
 If $\mathcal E_t$ is empty, we skip the write; otherwise only eligible objects are admitted. This partial-admission rule allows reliable objects to enter memory even when another object fails the eligibility criterion. The strict all-object control skips the entire write. When admission differs across objects sharing a compatible memory history, the corresponding memory buckets are separated while maintaining aligned keys, shrinkage, values, object summaries and identity mappings. Joint mask decoding continues across the object set.
 
-We also enable sensory-state recovery when the global time since the last successful temporal write strictly exceeds five frames. A candidate sensory update uses current segmentation evidence; the same eligibility criterion preserves previous sensory states for rejected objects and updates accepted ones. This additional recovery operates alongside ordinary scheduled sensory updating. All post-prediction decisions use current probabilities only.
+We also enable sensory-state recovery when the global time since the last successful temporal write strictly exceeds five frames. A candidate sensory update uses current segmentation evidence; the same eligibility criterion preserves previous sensory states for rejected objects and updates accepted ones. This additional recovery operates alongside ordinary scheduled sensory updating. Decisions are causal, using current predictions and stored state.
 
 \FloatBarrier
 \section{Experimental setup}
@@ -235,7 +235,7 @@ Does task-aware sampling improve the operating point relative to alternative lay
 \end{table}
 \FloatBarrier
 
-The ten-arm intervention matrix in Table~\ref{tab:memory} comprises 1,000 video-arm evaluations and tests individual memory mechanisms under the conditional spatial policy. With dense anchor and sensory recovery, partial guarding improves the DAVIS score over strict guarding by $1.18$ points $[0.12,2.43]$. The corresponding VOST differences are $+0.45$ J $[-0.76,1.63]$ and $+0.48$ last-quarter J $[-1.87,2.51]$. The selected configuration has the highest VOST point estimates in this matrix and ties the corresponding partial configuration without stale recovery on DAVIS. Omitting the dense anchor decreases VOST by 1.56 J and 1.51 last-quarter J in point estimate (intervals include zero). Disabling stale sensory recovery decreases VOST last-quarter J by 0.88 points (paired recovery effect $[-0.16,2.26]$).
+The ten-arm intervention matrix in Table~\ref{tab:memory} comprises 1,000 video-arm evaluations and tests individual memory mechanisms under the conditional spatial policy. With dense anchor and sensory recovery, partial guarding improves the DAVIS score over strict guarding by $1.18$ points $[0.12,2.43]$. The corresponding VOST differences are $+0.45$ J $[-0.76,1.63]$ and $+0.48$ last-quarter J $[-1.87,2.51]$. The selected configuration has the highest VOST point estimates in this matrix and ties the corresponding partial configuration without stale recovery on DAVIS. Omitting the dense anchor decreases VOST by 1.56 J and 1.51 last-quarter J in point estimate (intervals include zero). Disabling stale sensory recovery decreases the VOST last-quarter J point estimate by 0.88 points (paired recovery effect $[-0.16,2.26]$).
 
 Confidence-based membership may be suboptimal at a given memory budget. In the retrospective controls of Appendix~\ref{app:membership}, periodic membership, matching accepted write frames and per-object counts from the online controller, changes VOST last-quarter J by $+3.01$ $[0.42,6.06]$ in an unadjusted exploratory comparison. Random membership is also competitive. The reference schedule requires a completed online run, so these controls are retrospective. Their competitiveness suggests that the allocation of object writes over time warrants further study. A full factorial crossing dense and sparse encoding with the same downstream memory gates is needed to establish spatial--temporal interaction.
 
@@ -245,7 +245,7 @@ To characterize tracking failures beyond aggregate scores, we analyze saved pred
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/qualitative.pdf}
+\includegraphics[width=0.95\linewidth]{figures/qualitative.pdf}
 \caption{\textbf{Heterogeneous tracking outcomes.} The two DAVIS clips have the largest positive and negative full-video J\&F differences between \method{} and optimized dense. Each row shows the middle frame with corresponding object-color overlays. The numeric labels describe the video-level difference rather than the displayed frame. In soapbox, the sparse arm retains the purple target behind the driver; in india, it misses the cyan target visible in the dense output.}
 \label{fig:qualitative}
 \end{figure}
@@ -264,7 +264,7 @@ In the LVOS V1 overlap (Table~\ref{tab:external}), the score is 50.44 versus 46.
 
 The principal DAVIS and VOST splits informed development of the controller, so the measured quality effects should be interpreted as development-set evidence. The cross-device runs replicate the same models and policies, rather than independently validate threshold selection. The intervals spanning zero do not establish either superiority or equivalence in accuracy. Full official LVOS V2 and MOSE confirmation, prospective matched-budget planner comparisons, a dense/sparse by memory-policy factorial, and fully repeated projection training are important remaining evaluations.
 
-The scope is the frozen aViT plus projection-adapted Cutie pipeline. Native Cutie and other established VOS systems have not been evaluated here under a common resource protocol. The retrospective membership controls outperform the online controller on several VOST point estimates. The higher first-frame cost, worse VOST P95 on the laptop and modest L4 latency increases show that substantial token reduction can coexist with additional implementation and temporal overhead. Operation-count diagnostics omit some operators and do not provide dataset-wide exact FLOPs or energy measurements. The measured operating points therefore characterize this specific encoder, readout, controller and numerical configuration.
+The scope is the frozen aViT plus projection-adapted Cutie pipeline. Native Cutie and other established VOS systems have not been evaluated here under a common resource protocol. SegTrack V2 transfer loses 3.49 J points. The retrospective membership controls outperform the online controller on several VOST point estimates. The higher first-frame cost, worse VOST P95 on the laptop and modest L4 latency increases show that substantial token reduction can coexist with additional implementation and temporal overhead. Operation-count diagnostics omit some operators and do not provide dataset-wide exact FLOPs or energy measurements. The measured operating points therefore characterize this specific encoder, readout, controller and numerical configuration.
 
 \section{Conclusion}
 

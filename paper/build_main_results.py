@@ -17,7 +17,7 @@ sources=[
 lines=[r'\begin{tabular}{@{}llrrrrrrr@{}}',r'\toprule',
        r' & & \multicolumn{2}{c}{Quality (\%)} & \multicolumn{2}{c}{Tokens/frame} & \multicolumn{2}{c}{Step (ms)} & \\',
        r'\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}',
-       r'GPU & Dataset & Dense & Ours & Dense & Ours & Dense & Ours & Ratio \\',
+       r'GPU & Dataset & Dense & Ours & Dense & Ours & Dense & Ours & Speedup \\',
        r'\midrule']
 for index,(gpu,rows) in enumerate(sources):
     for dataset,metric,label in [('davis','JF','DAVIS'),('vost','J','VOST')]:

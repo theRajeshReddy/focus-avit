@@ -5,7 +5,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--evidence',type=Path,default=Path('../paper_evidence'))
 parser.add_argument('--output',type=Path,default=Path('tables/cross_device.tex'))
 args=parser.parse_args()
-rows=[r'\begin{tabular}{llrrrrrrr}',r'\toprule',r'GPU & Method & \multicolumn{3}{c}{DAVIS} & \multicolumn{4}{c}{VOST} \\',r'\cmidrule(lr){3-5}\cmidrule(lr){6-9}',r' & & J\&F & Tokens & ms & J & Last J & Tokens & ms \\',r'\midrule']
+rows=[r'\begin{tabular}{llrrrrrrr}',r'\toprule',r'GPU & Method & \multicolumn{3}{c}{DAVIS} & \multicolumn{4}{c}{VOST} \\',r'\cmidrule(lr){3-5}\cmidrule(lr){6-9}',r' & & J\&F & Tokens & ms & J & $J_{\mathrm{last}}$ & Tokens & ms \\',r'\midrule']
 for gpu in ('T4','L4'):
     path=args.evidence/'cross_device'/gpu
     audit=json.loads((path/'audit.json').read_text())
