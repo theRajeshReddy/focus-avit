@@ -23,4 +23,14 @@ jobs:
           python build_evidence.py --evidence ../paper_evidence --tables-only
           python build_cross_device.py --evidence ../paper_evidence
           python build_main_results.py --evidence ../paper_evidence
-          git diff --exit-code -- tables
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          tables = sorted(Path('tables').glob('*.tex'))
+          assert len(tables) == 11, tables
+          for table in tables:
+              committed = subprocess.check_output(['git', 'show', f'HEAD:paper/{table.as_posix()}'])
+              assert table.read_bytes().replace(b'\r\n', b'\n') == committed.replace(b'\r\n', b'\n'), table
+          print('All manuscript tables match the committed versions.')
+          PY
