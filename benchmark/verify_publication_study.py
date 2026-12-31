@@ -51,7 +51,8 @@ def audit_memory(r,ids):
         if spatial=='anchor':assert r['policy_trace'][0]['decision']=='dense'
 def score_one(ds,v,meta,arms,phase):
     cache=HERE/phase/'scores'/ds/f'{v}.json';cache.parent.mkdir(parents=True,exist_ok=True)
-    if cache.exists():return json.loads(cache.read_text())
+    # The score JSON is an output record, not an input cache: revalidate masks
+    # and recompute metrics on every verification request.
     records={};preds={}
     for arm in arms:records[arm],preds[arm]=load(HERE/phase/ds/arm/f'{v}.json')
     ref=records[arms[0]];size=tuple(ref['data_size'])

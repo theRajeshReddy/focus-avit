@@ -9,20 +9,22 @@ import json
 from pathlib import Path
 
 import numpy as np
-import reportlab
-from PIL import Image
-from reportlab.lib import colors
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfgen import canvas
+# Figure-specific dependencies are loaded only when generating figures.
 
 HERE = Path(__file__).resolve().parent
 TABLES = HERE / "tables"
 FIGURES = HERE / "figures"
-FONT_DIR = Path(reportlab.__file__).parent / "fonts"
-pdfmetrics.registerFont(TTFont("FigureSans", str(FONT_DIR / "Vera.ttf")))
-pdfmetrics.registerFont(TTFont("FigureSansBold", str(FONT_DIR / "VeraBd.ttf")))
+def figure_dependencies():
+    import reportlab
+    from reportlab.lib import colors as rl_colors
+    from reportlab.pdfbase import pdfmetrics as rl_metrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.pdfgen import canvas as rl_canvas
+    global colors, canvas, pdfmetrics
+    colors, canvas, pdfmetrics = rl_colors, rl_canvas, rl_metrics
+    font_dir = Path(reportlab.__file__).parent / "fonts"
+    pdfmetrics.registerFont(TTFont("FigureSans", str(font_dir / "Vera.ttf")))
+    pdfmetrics.registerFont(TTFont("FigureSansBold", str(font_dir / "VeraBd.ttf")))
 
 
 def read(path):
@@ -90,6 +92,7 @@ def interval(values):
 def architecture():
     """Causal spatial and temporal pathways, with a schematic mixed-resolution layout."""
     import math
+    figure_dependencies()
     pdf=canvas.Canvas(str(FIGURES/"architecture.pdf"),pagesize=(448,287),initialFontName="FigureSans")
     ink=colors.HexColor("#15243A")
     muted=colors.HexColor("#526479")
@@ -106,7 +109,10 @@ def architecture():
     def box(x,y,w,h,label,lines,fill,accent):
         pdf.setFillColor(colors.HexColor(fill));pdf.setStrokeColor(accent)
         pdf.setLineWidth(.7);pdf.roundRect(x,y,w,h,5,fill=1,stroke=1)
-        text(x+7,y+h-13,label,8.3,True,accent)
+        label_size = 8.3
+        while pdfmetrics.stringWidth(label, "FigureSansBold", label_size) > w-14:
+            label_size -= 0.1
+        text(x+7,y+h-13,label,label_size,True,accent)
         for i,line in enumerate(lines):text(x+7,y+h-25-i*9.4,line,7.1)
 
     def arrow(points,color=muted,dashed=False):
@@ -128,7 +134,7 @@ def architecture():
     arrow([(101,221),(114,221)],teal)
     box(233,192,86,59,"Priority quadtree",["Fine / coarse tiles"],"#E6F4F1",teal)
     # Schematic mosaic: a high-detail region enclosed by coarser boxes.
-    x,y=248,199;cell=9
+    x,y=252,196;cell=8
     for i in range(6):
         for j in range(3):
             if i in (2,3) or j==1 and i==4:
@@ -165,6 +171,7 @@ def architecture():
 
 def effect_figure(baseline, paired, contrasts, external, segtrack, cross_device):
     """Two panels use verified paired effects and observed token ratios."""
+    figure_dependencies()
     pdf = canvas.Canvas(str(FIGURES / "quality_tokens.pdf"), pagesize=(448, 240), initialFontName="FigureSans")
     dark = colors.HexColor("#15243A")
     blue = colors.HexColor("#246B95")
@@ -260,6 +267,9 @@ def qualitative_figure(root, davis):
                 if r["dataset"] == "davis" and r["arm"] == "latest"}
     differences = {v: float(enhanced[v]["JF"]) - float(dense[v]["JF"]) for v in dense}
     examples = [max(differences, key=differences.get), min(differences, key=differences.get)]
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    figure_dependencies()
     pdf = canvas.Canvas(str(FIGURES / "qualitative.pdf"), pagesize=(448, 225), initialFontName="FigureSans")
     palette = np.array([[0, 0, 0], [36, 196, 214], [241, 146, 71], [162, 134, 240],
                         [112, 205, 110], [240, 103, 151], [231, 209, 89]], dtype=float)
@@ -332,6 +342,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--davis-data", type=Path, help="Official DAVIS directory with JPEGImages and Annotations")
+    parser.add_argument("--tables-only", action="store_true", help="Regenerate tables only; no figure dependencies needed")
     args = parser.parse_args()
     root = args.evidence.resolve()
     assert all(json.loads((root / "verification_status.json").read_text())["status"].values())
@@ -453,13 +464,15 @@ def main():
         metrics = {"JF": r"J\&F", "Jlast": "J-last", "J": "J"}
         lines.append([labels.get(ds,esc(ds)), arms.get(arm,esc(arm)), metrics.get(metric,esc(metric)), interval((delta, lo, hi))])
     write_table("contrasts", "@{}lllr@{}", ["Dataset", "Arm", "Metric", r"Paired effect [95\% CI]"], lines)
-    architecture()
-    effect_figure(baseline, read(root / "baseline/paired.csv"), contrasts, external, segtrack,
-                  read(root / "cross_device/combined_summary.csv"))
     flops_table()
-    if args.davis_data:
-        qualitative_figure(root, args.davis_data)
-    print("Generated", len(list(TABLES.glob("*.tex"))), "tables and architecture PDF")
+    if not args.tables_only:
+        architecture()
+        effect_figure(baseline, read(root / "baseline/paired.csv"), contrasts, external, segtrack,
+                      read(root / "cross_device/combined_summary.csv"))
+        if args.davis_data:
+            qualitative_figure(root, args.davis_data)
+    print("Generated", len(list(TABLES.glob("*.tex"))), "tables"
+          + ("" if args.tables_only else " and figures"))
 
 
 if __name__ == "__main__":

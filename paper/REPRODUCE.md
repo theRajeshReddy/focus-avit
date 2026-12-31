@@ -11,7 +11,7 @@ python build_main_results.py --evidence ../paper_evidence
 latexmk -pdf main.tex
 ```
 
-Alternatively use `tectonic --keep-logs main.tex`. The supplied bibliography,
+For table-only regeneration, pass `--tables-only` to `build_evidence.py`; ReportLab and Pillow are required for figures. Alternatively use `tectonic --keep-logs main.tex`. The supplied bibliography,
 eleven generated tables, and three figure PDFs are sufficient to compile without
 training or benchmark data. The qualitative figure is provided; regeneration
 requires the official DAVIS data and complete prediction masks. For the exact

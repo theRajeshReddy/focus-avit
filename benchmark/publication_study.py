@@ -114,7 +114,9 @@ def main():
     phase=a.phase
     protocol=dict(source=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),baseline=BASE,memory=ABL,adaptive=ADAPT,pilot=PILOT,notes='Rotate arm order per video. Full 30 DAVIS and 70 VOST. Baseline fast arms only qualify as exact alternatives if masks match raw on pilot and all full videos. Memory factorial includes no-guard off, strict on/off, partial on/off crossed with dense anchor on/off. All 10 arms retained. No post-score tuning.')
     f=HERE/'protocol.json'
-    if f.exists():assert json.loads(f.read_text())==json.loads(json.dumps(protocol))
+    if f.exists():
+        if json.loads(f.read_text()) != json.loads(json.dumps(protocol)):
+            raise RuntimeError(f"Stored protocol differs from current source/configuration: {f}. Use a separate working copy for the new release.")
     else:f.write_text(json.dumps(protocol,indent=2))
     arms={k:BASE[k] for k in ('dense_default_fast','dense_tf32_fast','latest')}
     for ds,manifest in L.manifests().items():
@@ -128,7 +130,7 @@ def main():
                     r=json.loads(path.read_text())
                     with np.load(path.with_suffix('.npz')) as z:assert hashlib.sha256(z['preds'].tobytes()).hexdigest()==r['mask_sha256']
                     continue
-                r=run(arms[arm],images,initial,phase=='profile');pred=r.pop('preds')
+                r=run(arms[arm],images,initial,False);pred=r.pop('preds')
                 assert np.array_equal(pred[0],initial)
                 r.update(video=v,dataset=ds,arm=arm,phase=phase,config=arms[arm],frames=len(images),data_size=[pred.shape[2],pred.shape[1]],initial_rescued=rescued)
                 if gt is not None:
