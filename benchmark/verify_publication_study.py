@@ -133,20 +133,12 @@ def bootstrap(rows,objects,ds,arm,baseline,key):
     d=np.array(diff);w=np.array(w);ix=np.random.default_rng(42).integers(0,len(d),(10000,len(d)));samples=(d[ix]*w[ix]).sum(1)/w[ix].sum(1)
     return dict(dataset=ds,arm=arm,baseline=baseline,metric=key,delta=float(np.average(d,weights=w)),lo=float(np.percentile(samples,2.5)),hi=float(np.percentile(samples,97.5)),positive=int((d>0).sum()),negative=int((d<0).sum()),ties=int((d==0).sum()))
 def main():
-    p=argparse.ArgumentParser();p.add_argument('phase');a=p.parse_args();phase=a.phase;protocol=json.loads((HERE/'protocol.json').read_text())
+    p=argparse.ArgumentParser();p.add_argument('phase',choices=['baseline_pilot','baseline']);a=p.parse_args();phase=a.phase;protocol=json.loads((HERE/'protocol.json').read_text())
     arms=['dense_default_fast','dense_tf32_fast','latest']
-    if phase.startswith('memory_controls/'):
-        arms=['random_membership','periodic_membership']
-    if phase=='residual/full':
-        chosen=json.loads((HERE/'residual/selection.json').read_text())['selected'];arms=['reference',chosen]
-    if phase=='alternate_backbone':
-        arms=['levelsets']
-    if phase=='projection_eval':
-        arms=['seed17','seed42','seed73','latest']
     manifests=dict(davis=json.loads((D/'val30.json').read_text()),vost=json.loads((ROOT/'vost70/dataset/manifest.json').read_text())['videos'])
     rows=[];objects=[];checks=0;errors=[];unique=0
     for ds,m in manifests.items():
-        vids=protocol['pilot'][ds] if phase.endswith('pilot') or phase=='alternate_backbone' else protocol['pilot'][ds][:2] if phase=='profile' else list(m)
+        vids=protocol['pilot'][ds] if phase=='baseline_pilot' else list(m)
         for i,v in enumerate(vids):
             r=score_one(ds,v,m[v],arms,phase);rows.extend(r['rows']);objects.extend(r['objects']);checks+=r['checks'];errors.append(r['maxerr']);unique+=r['unique_masks']
             print('verified',phase,ds,i+1,len(vids),v,flush=True)

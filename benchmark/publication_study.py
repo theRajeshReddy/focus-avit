@@ -110,15 +110,15 @@ def load_data(ds,v,meta):
     return images,initial,None,rescued
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('phase',choices=['baseline_pilot','baseline','memory_pilot','memory','adaptive','profile']);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('phase',choices=['baseline_pilot','baseline']);a=p.parse_args()
     phase=a.phase
     protocol=dict(source=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),baseline=BASE,memory=ABL,adaptive=ADAPT,pilot=PILOT,notes='Rotate arm order per video. Full 30 DAVIS and 70 VOST. Baseline fast arms only qualify as exact alternatives if masks match raw on pilot and all full videos. Memory factorial includes no-guard off, strict on/off, partial on/off crossed with dense anchor on/off. All 10 arms retained. No post-score tuning.')
     f=HERE/'protocol.json'
     if f.exists():assert json.loads(f.read_text())==json.loads(json.dumps(protocol))
     else:f.write_text(json.dumps(protocol,indent=2))
-    arms={k:BASE[k] for k in ('dense_default_fast','dense_tf32_fast','latest')} if phase.startswith('baseline') else ABL if phase.startswith('memory') else ADAPT if phase=='adaptive' else {'latest':BASE['latest']}
+    arms={k:BASE[k] for k in ('dense_default_fast','dense_tf32_fast','latest')}
     for ds,manifest in L.manifests().items():
-        vids=PILOT[ds] if phase.endswith('pilot') else PILOT[ds][:2] if phase=='profile' else list(manifest)
+        vids=PILOT[ds] if phase=='baseline_pilot' else list(manifest)
         for index,v in enumerate(vids):
             images,initial,gt,rescued=load_data(ds,v,manifest[v])
             order=list(arms);order=order[index%len(order):]+order[:index%len(order)]

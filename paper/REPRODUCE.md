@@ -27,6 +27,8 @@ python -B -u benchmark/targeted_exact.py system_pilot
 python -B -u benchmark/score_precision.py system_pilot
 ```
 
+For the broader laptop baseline, adaptive and memory studies, see the [local development study](../local_study/README.md).
+
 The paper uses the supplied full-benchmark results and separate pilot evidence, which
 can be checked against `paper_evidence/PUBLIC_SHA256_MANIFEST.csv`. All data and
 upstream model terms remain applicable.

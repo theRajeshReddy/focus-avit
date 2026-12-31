@@ -2,7 +2,7 @@
 
 This directory contains the original experiment runners for the broader local development matrix, with project root discovery made portable. The cross-device replication has its separate entry point at `benchmark/publication_study.py` and uses three selected arms.
 
-Set `FOCUS_INPUT_ROOT` to the repository's `inputs` directory after preparing the exact checkpoint and official datasets as described in the root README. In a separate working copy, run the seven-arm baseline, memory factorial, upstream adaptive policies and independent metric verification using the following commands.
+Set `FOCUS_INPUT_ROOT` to the repository's `inputs` directory after preparing the exact checkpoint and official datasets as described in the [benchmark reproduction guide](../docs/REPRODUCE.md). In a separate working copy, run the seven-arm baseline, memory factorial, upstream adaptive policies and independent metric verification using the following commands.
 
 ```bash
 python -B -u local_study/publication_study.py baseline

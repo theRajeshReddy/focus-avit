@@ -67,7 +67,7 @@ The objective is a practical architecture with transparent trade-offs. Because D
 \section{Related work}
 
 \paragraph{Memory-based video object segmentation.}
-Space-time memory networks~\cite{oh2019stm} propagate masks by retrieving prior representations. XMem~\cite{cheng2022xmem} manages sensory, working and long-term stores, while Cutie~\cite{cheng2024cutie} combines pixel-level retrieval and object-level representations. RMem~\cite{zhou2024rmem} studies historical reference selection and LiVOS~\cite{liu2025livos} uses gated linear matching to control memory growth. SAM 2~\cite{ravi2025sam2} uses streaming memory for promptable image and video segmentation. Our memory policy concerns object-wise admission and sensory updating within a specific adapted Cutie configuration.
+Space-time memory networks~\cite{oh2019stm} propagate masks by retrieving prior representations. XMem~\cite{cheng2022xmem} manages sensory, working and long-term stores, while Cutie~\cite{cheng2024cutie} combines pixel-level retrieval and object-level representations. RMem~\cite{zhou2024rmem} studies historical reference selection and LiVOS~\cite{liu2025livos} uses gated linear matching to control memory growth. SAM 2~\cite{ravi2025sam2} uses streaming memory for promptable image and video segmentation. Quality-aware Dynamic Memory~\cite{liu2022qdmn} evaluates segmentation mask quality to select frames for memory and combines quality with temporal consistency. REMN~\cite{chen2023remn} adapts memory updates to foreground variation and uses a learned gate to control memory redundancy. Recent evidence-driven failure diagnosis~\cite{bundele2026evidence} combines temporal failure detection, VLM-based verification, active zooming and confidence-aware commitment. Our contribution in this context is the combination of a causal mixed-resolution aViT layout with object-wise admission, compatible memory-bucket handling and selective sensory updating in an adapted Cutie configuration.
 
 \paragraph{Adaptive transformer computation.}
 Token pruning and merging methods~\cite{rao2021dynamicvit,bolya2023tome,norouzi2024algm,liang2022evit} reduce sequence length within a transformer. Quadformer and aViT~\cite{ronen2023quadformer,fry2026avit} allocate multi-resolution input samples spatially; Eventful Transformers~\cite{dutson2023eventful} exploit temporal reuse. We use available segmentation predictions to prioritize the pre-embedding layout of an existing mixed-resolution encoder.
@@ -87,7 +87,7 @@ Let $I_{0:T}$ be a video and $Y_0$ its initial segmentation of a set of object i
   (P_t,\hat Y_t) &= D(X_t,M_{t-1}),\\
   (M_t,S_t) &= \mathcal U(M_{t-1},S_{t-1},X_t,P_t,\hat Y_t).
 \end{align}
-Here $P_t$ are current class probabilities, $\pi$ is the spatial controller, and $\mathcal U$ includes post-prediction state and memory updates. Initialization instead uses the supplied $Y_0$ and dense features, and the unavailable $t-2$ mask at $t=1$ is treated as absent. The model uses explicit causal decision rules for allocation.
+Here $P_t$ are current class probabilities, $\pi$ is the spatial controller, and $\mathcal U$ includes post-prediction state and memory updates. Initialization instead uses the supplied $Y_0$ and dense features, and the unavailable $t-2$ mask at $t=1$ is treated as absent. Figure~\ref{fig:architecture} summarizes these explicit causal decision rules and their connection to the decoder.
 
 \begin{figure}[htbp]
 \centering
@@ -95,7 +95,6 @@ Here $P_t$ are current class probabilities, $\pi$ is the spatial controller, and
 \caption{\textbf{Online computation in \method.} The controller uses previous prediction evidence and current RGB to choose one mixed-resolution layout. The frozen aViT and learned projections feed Cutie, which reads the prior temporal object memory before producing the current prediction. After decoding, reliability gates determine which objects enter memory; mask and confidence evidence informs the next spatial decision.}
 \label{fig:architecture}
 \end{figure}
-\FloatBarrier
 
 \subsection{Task-aware spatial token allocation}
 \label{sec:spatial}
@@ -187,23 +186,22 @@ For memory ablations we fix the conditional spatial policy, vary dense initializ
 
 \subsection{Timing, hardware and statistics}
 
-On the RTX 3050 Laptop GPU, we use PyTorch 2.6.0+cu124; on T4 and L4, PyTorch 2.14.1+cu130, torchvision 0.29.1+cu130 and CUDA 13.0. All full datasets are evaluated with rotating arm order and saved per-video predictions. The primary step metric synchronizes around the model step and tracking-state observation; it excludes image tensor preparation before the step and later previous-mask assignment and host prediction transfer. Host-inclusive timing is reported separately. We average each video's noninitial median and also report first-frame cost, P95 and peak incremental allocation. Quality and latency intervals use 10,000 paired video-cluster bootstrap resamples (seed 42), retaining object weighting for quality and video weighting for latency. Exploratory secondary contrasts are unadjusted for multiple comparisons.
+On the RTX 3050 Laptop GPU, we use PyTorch 2.6.0+cu124; on T4 and L4, PyTorch 2.14.1+cu130, torchvision 0.29.1+cu130 and CUDA 13.0. All full datasets are evaluated with rotating arm order and saved per-video predictions. The primary step metric synchronizes around the model step and tracking-state observation; it excludes image tensor preparation before the step and later previous-mask assignment and host prediction transfer. Host-inclusive timing is reported separately. We average each video's noninitial median and also report first-frame cost, P95 and peak incremental allocation. Quality and latency intervals use 10,000 paired video-cluster bootstrap resamples (seed 42), retaining object weighting for quality and video weighting for latency. Exploratory secondary contrasts are unadjusted for multiple comparisons. The baseline, adaptive-sampling, detector and memory-intervention studies were recorded in separate sessions; latency comparisons across these sessions are descriptive. Within-session comparisons retain their recorded timing protocol.
 
 \FloatBarrier
-\Needspace{16\baselineskip}
+\Needspace{5\baselineskip}
 \section{Results}
 
 \subsection{Accuracy and efficiency across GPU environments}
 
-\begin{table}[htbp]
+Table~\ref{tab:main_results} shows the principal result. On the laptop, \method{} improves quality point estimates by $+1.55$ J\&F on DAVIS and $+1.85$ J on VOST, with 95\% intervals $[-0.84,+4.23]$ and $[-1.87,+5.31]$. VOST last-quarter J differs by $+3.43$ $[-1.21,+8.08]$. Quality intervals include zero. The comparable noninitial token counts fall by 74.9\% and 73.8\%, respectively. The synchronized latency differences are $-6.38$ ms $[-9.90,-2.44]$ and $-5.61$ ms $[-8.68,-2.27]$.
+
+\begin{table}[!htbp]
 \centering\small
 \caption{\textbf{Primary full-set comparison.} Dense denotes default-precision aViT with eligible exact runtime changes, and \method{} uses the same readout. Quality is DAVIS J\&F or VOST J (higher is better). Tokens are noninitial spatial tokens. Latency is the synchronized step time in milliseconds; speedup is dense divided by \method{} latency.}
 \label{tab:main_results}
 \resizebox{\linewidth}{!}{\input{tables/main_results.tex}}
 \end{table}
-\FloatBarrier
-
-Table~\ref{tab:main_results} shows the principal result. On the laptop, \method{} improves quality point estimates by $+1.55$ J\&F on DAVIS and $+1.85$ J on VOST, with 95\% intervals $[-0.84,+4.23]$ and $[-1.87,+5.31]$. VOST last-quarter J differs by $+3.43$ $[-1.21,+8.08]$. Quality intervals include zero. The comparable noninitial token counts fall by 74.9\% and 73.8\%, respectively. The synchronized latency differences are $-6.38$ ms $[-9.90,-2.44]$ and $-5.61$ ms $[-8.68,-2.27]$.
 
 Full cross-device replication establishes a substantial speed benefit on T4: $2.76\times$ and $3.47\times$ for DAVIS and VOST, respectively. The corresponding paired latency differences are \mbox{$-156.17$ ms $[-161.50,-149.62]$} and \mbox{$-200.12$ ms $[-211.15,-188.96]$}. On L4, DAVIS differs by \mbox{$+0.61$ ms $[-0.20,+1.50]$} and VOST by \mbox{$+2.17$ ms $[+1.11,+3.53]$}. The VOST slowdown is supported by the paired interval. All four cross-device quality contrasts against practical dense include zero despite higher point estimates. Against the separately measured same-precision dense path, \method{} is faster on both GPUs and datasets (Appendix~\ref{app:full_tables}). T4 lacks hardware TF32 acceleration, so the numerical paths have different execution implications on different GPUs.
 
@@ -214,18 +212,18 @@ The fixed-budget control has lower token counts than \method{} but exhibits lowe
 
 \begin{table}[htbp]
 \centering\small
-\caption{\textbf{Adaptive sampling baselines.} All configurations use the shared adapted VOS readout. The detector row includes detection and tracking time. The layouts have unequal realized token counts.}
+\caption{\textbf{Adaptive sampling baselines.} All configurations use the shared adapted VOS readout. The detector row includes detection and tracking time. The layouts have unequal realized token counts. Cross-session timings are descriptive.}
 \label{tab:adaptive}
 \resizebox{\linewidth}{!}{\input{tables/adaptive.tex}}
 \end{table}
 
-Table~\ref{tab:adaptive} compares upstream sampling policies. Three sequential uniform independent random (U-IID) glimpses are substantially slower than a single mixed-resolution layout even at similar DAVIS realized token counts. A single U-IID glimpse is cheaper but has much lower accuracy. Object-tile sampling with YOLO11n and ByteTrack~\cite{jocher2024yolo11,zhang2022bytetrack}, and a separate predicted-mask centroid proxy, are also evaluated. Detector associations use the supplied initial mask and subsequent tracker state. \method{} has higher point-estimate quality and lower measured step latency than the detected object-tile row in that session. The detector contributes approximately 34 ms mean per-video median cost on each dataset; VOST uses more realized tokens with \method{} than in the detector row. These unequal-budget experiments motivate a matched-token planner control before assigning the quality difference to spatial priorities.
+Table~\ref{tab:adaptive} compares upstream sampling policies. Three sequential uniform independent random (U-IID) glimpses are substantially slower than a single mixed-resolution layout even at similar DAVIS realized token counts. A single U-IID glimpse is cheaper but has much lower accuracy. Object-tile sampling with YOLO11n and ByteTrack~\cite{jocher2024yolo11,zhang2022bytetrack}, and a separate predicted-mask centroid proxy, are also evaluated. Detector associations use the supplied initial mask and subsequent tracker state. \method{} has higher point-estimate quality than the detected object-tile row and lower recorded step latency across their separate sessions. The detector contributes approximately 34 ms mean per-video median cost on each dataset; VOST uses more realized tokens with \method{} than in the detector row. These unequal-budget experiments motivate a matched-token planner control before assigning the quality difference to spatial priorities.
 
 \subsection{Memory admission and recovery ablations}
 
 \begin{table}[htbp]
 \centering\small
-\caption{\textbf{Memory intervention matrix.} The conditional spatial controller is fixed while dense initialization, strict or partial temporal writes and stale sensory recovery are varied. Unconditional scheduled writes provide the native-like no-guard control.}
+\caption{\textbf{Memory intervention matrix.} The conditional spatial controller is fixed while dense initialization, strict or partial temporal writes and stale sensory recovery are varied. Unconditional scheduled writes provide the native-like no-guard control. These timings are from the memory-intervention session.}
 \label{tab:memory}
 \resizebox{\linewidth}{!}{\input{tables/memory.tex}}
 \end{table}
@@ -253,7 +251,7 @@ On the 100-video read-only failure audit, visible object-frames with IoU below 0
 \resizebox{\linewidth}{!}{\input{tables/external.tex}}
 \end{table}
 
-In the LVOS V1 overlap (Table~\ref{tab:external}), the score is 50.44 versus 46.09 J\&F, a difference of $+4.35$ points with a paired interval whose lower endpoint is slightly negative (approximately $[-0.001,9.39]$). The realized token reduction is 75.5\%. J/F increase from 42.08/50.11 to 45.38/55.51, last-quarter J from 32.67 to 33.30, and official variation V changes from 32.29 to 31.51. SegTrack V2 instead loses 3.49 J points $[-7.36,-0.78]$, despite lower step latency and 80.7\% fewer tokens. The resource--quality trade-off therefore varies with the benchmark. LVOS overlaps data in earlier focus-map work, and SegTrack is a small diagnostic.
+In the LVOS V1 overlap (Table~\ref{tab:external}), the score is 50.44 versus 46.09 J\&F, a difference of $+4.35$ points with a paired interval whose lower endpoint is slightly negative \mbox{(approximately $[-0.001,9.39]$)}. The realized token reduction is 75.5\%. J/F increase from 42.08/50.11 to 45.38/55.51, last-quarter J from 32.67 to 33.30, and official variation V changes \mbox{from 32.29 to 31.51.} SegTrack V2 instead loses 3.49 J points $[-7.36,-0.78]$, despite lower step latency and 80.7\% fewer tokens. The resource--quality trade-off therefore varies with the benchmark. LVOS overlaps data in earlier focus-map work, and SegTrack is a small diagnostic.
 
 \FloatBarrier
 \section{Limitations}
@@ -365,7 +363,7 @@ The synchronized step timings omit input conversion and the post-step transfer; 
 \paragraph{Further runtime screens.}
 On the laptop, we screened in-place similarity arithmetic, cached key squares, stack caching and dense-only token pooling. Stack caching altered predictions and was excluded. Dense-only pooling preserved the 100 full-set masks and decision/token traces but changed DAVIS and VOST median step by only $+0.053$ and $-0.163$ ms; both intervals cross zero. No additional candidate is incorporated.
 
-On a fixed four-video subset of each of DAVIS and VOST, L4 BF16, FP16 and disabling outer autocast were slower than \method{} with the reference FP32/TF32 path. An implementation-only candidate grouped host transfers, cached resized prior masks and removed redundant diagnostic synchronization. All eight predictions, token/memory/sensory decisions and policy traces were identical to the reference. Mean per-video median steps decreased from 56.09 to 56.01 ms on DAVIS and from 43.26 to 42.53 ms on VOST; dense-default controls were 51.50 and 41.80 ms. Neither reduction met the predeclared selection gate of at least 3\% on both datasets with no primary quality decrease. No full follow-up was triggered. Internal stage timing differs after removing diagnostic barriers. These eight-video screens cannot replace the full-set measurements in Table~\ref{tab:cross_device}.
+On a fixed four-video subset of each of DAVIS and VOST, L4 BF16, FP16 and disabling outer autocast were slower than \method{} with the reference FP32/TF32 path. An implementation-only candidate grouped host transfers, cached resized prior masks and removed redundant diagnostic synchronization. All eight predictions, token/memory/sensory decisions and policy traces were identical to the reference. Mean per-video median steps decreased from \mbox{56.09 to 56.01 ms on DAVIS} and from \mbox{43.26 to 42.53 ms on VOST}; dense-default controls were 51.50 and 41.80 ms. Neither reduction met the predeclared selection gate of at least 3\% on both datasets with no primary quality decrease. No full follow-up was triggered. Internal stage timing differs after removing diagnostic barriers. These eight-video screens cannot replace the full-set measurements in Table~\ref{tab:cross_device}.
 
 \begin{table}[htbp]
 \centering\small

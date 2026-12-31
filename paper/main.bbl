@@ -7,6 +7,18 @@ Daniel Bolya, Cheng-Yang Fu, Xiaoliang Dai, Peizhao Zhang, Christoph
 \newblock In {\em International Conference on Learning Representations (ICLR)},
   2023.
 
+\bibitem{bundele2026evidence}
+Valay Bundele, Susmit Agrawal, Mehran Hosseinzadeh, and Hendrik P.~A. Lensch.
+\newblock Evidence-driven failure diagnosis and recovery for video object
+  segmentation.
+\newblock {\em arXiv preprint arXiv:2611.38601}, 2026.
+
+\bibitem{chen2023remn}
+Yadang Chen, Dingwei Zhang, Zhi-xin Yang, and Enhua Wu.
+\newblock Robust and efficient memory network for video object segmentation.
+\newblock In {\em IEEE International Conference on Multimedia and Expo (ICME)},
+  2023.
+
 \bibitem{cheng2024cutie}
 Ho~Kei Cheng, Seoung~Wug Oh, Brian Price, Joon-Young Lee, and Alexander
   Schwing.
@@ -81,6 +93,11 @@ Qin Liu, Jianfeng Wang, Zhengyuan Yang, Linjie Li, Kevin Lin, Marc Niethammer,
 \newblock {LiVOS}: Light video object segmentation with gated linear matching.
 \newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
   Pattern Recognition (CVPR)}, 2025.
+
+\bibitem{liu2022qdmn}
+Yong Liu, Ran Yu, Fei Yin, Xinyuan Zhao, Wei Zhao, Weihao Xia, and Yujiu Yang.
+\newblock Learning quality-aware dynamic memory for video object segmentation.
+\newblock In {\em European Conference on Computer Vision (ECCV)}, 2022.
 
 \bibitem{norouzi2024algm}
 Narges Norouzi, Svetlana Orlova, Daan de~Geus, and Gijs Dubbelman.
