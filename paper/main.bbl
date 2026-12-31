@@ -140,6 +140,13 @@ Tomer Ronen, Omer Levy, and Avram Golbert.
 \newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
   Pattern Recognition Workshops (CVPRW)}, 2023.
 
+\bibitem{schmidt2025stt}
+Tanner Schmidt and Richard~A. Newcombe.
+\newblock {Segment This Thing}: Foveated tokenization for efficient
+  point-prompted segmentation.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, 2025.
+
 \bibitem{tokmakov2023vost}
 Pavel Tokmakov, Jie Li, and Adrien Gaidon.
 \newblock Breaking the object in video object segmentation.
