@@ -1,0 +1,22 @@
+name: Reproduction question
+description: Report a reproducibility issue or ask about a benchmark.
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CPU token-layout demo
+        - Model or dataset acquisition
+        - GPU benchmark or metrics
+        - Manuscript build
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Environment, command, and observed behavior
+      description: Include software versions, GPU if applicable, expected result, and a minimal error log. Please omit credentials and private data.
+    validations:
+      required: true

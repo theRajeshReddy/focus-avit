@@ -1,14 +1,39 @@
-# Focus-aViT
+<h1 align="center">Focus-aViT</h1>
+<p align="center"><strong>Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation</strong></p>
+<p align="center">Rajesh Reddy Chintha · Harsha Karipineni</p>
+<p align="center">
+  <a href="paper/main.pdf">Paper</a> ·
+  <a href="https://therajeshreddy.github.io/focus-avit-site/">Project page</a> ·
+  <a href="docs/DEMO.md">CPU demo</a> ·
+  <a href="docs/RESULTS.md">Results</a> ·
+  <a href="docs/REPRODUCE.md">Reproduce</a> ·
+  <a href="#citation">Citation</a>
+</p>
+<p align="center"><a href="LICENSE"><img alt="MIT code license" src="https://img.shields.io/badge/Code%20license-MIT-1e40af?style=flat-square"></a></p>
 
-**Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation**
+Focus-aViT is an online controller that directs a frozen Active Vision Transformer to spend fine-resolution tokens around predicted objects, increases coverage when tracking deteriorates, and selectively updates persistent object memory in projection-adapted Cutie.
 
-Rajesh Reddy Chintha · Harsha Karipineni
+<p align="center"><img src="docs/figures/quality_tokens.png" width="100%" alt="Paired quality changes, token ratios and step speedups across tested GPUs"></p>
 
-Focus-aViT is a causal spatial token allocation and reliability-guided object memory controller for video object segmentation. It combines task-aware focus maps with a frozen Active Vision Transformer and a projection-adapted Cutie readout. The backbone and readout are shared with the dense and adaptive comparison arms.
+The paper reports approximately 74–75% fewer noninitial tokens and device-dependent latency across 100 DAVIS/VOST development videos. Paired quality intervals include zero. The L4 results show a practical dense latency advantage.
 
-The paper's [architecture figure](paper/figures/architecture.pdf) explains the spatial controller, frozen encoder, feature adapter and object-wise memory policy. The public numeric evidence has a [SHA-256 manifest](paper_evidence/PUBLIC_SHA256_MANIFEST.csv).
+## Method
 
-## Verified cross-device results
+<p align="center"><img src="docs/figures/architecture.png" width="100%" alt="Online Focus-aViT architecture with spatial allocation, frozen encoder and reliability-guided object memory"></p>
+
+1. **Spatial allocation** — mask-guided priorities, conditional RGB refresh and dense recovery choose a mixed-resolution quadtree layout.
+2. **Frozen aViT + Cutie** — a single encoder layout is computed per frame, with learned feature projections for the segmentation readout.
+3. **Reliability-guided memory** — individual objects are admitted at eligible write steps and stale sensory state is selectively recovered.
+
+Read the [method guide](docs/METHOD.md) and [manuscript](paper/main.pdf).
+
+## Interactive demonstration
+
+<p align="center"><img src="docs/figures/synthetic_demo.png" width="80%" alt="Synthetic video frame with actual mask-guided mixed-resolution layout"></p>
+
+Explore dense and mask-guided layouts on the [project page](https://therajeshreddy.github.io/focus-avit-site/#demo) or run the [CPU demonstration](docs/DEMO.md). Synthetic inputs illustrate spatial allocation and do not measure segmentation accuracy.
+
+## Results
 
 Full DAVIS (30 videos) and VOST (70 videos) comparisons on an RTX 3050 Laptop GPU, NVIDIA T4 and NVIDIA L4, using identical checkpoint tensors and policies.
 
@@ -36,48 +61,45 @@ the 3% improvement gate. The exact-runtime trial preserved predictions on all ei
 The full results above remain the primary comparison.
 [Pilot evidence and reproduction](paper_evidence/l4_targeted/README.md).
 
-## Reproduce the cross-device comparison
 
-The benchmark covers the 30 DAVIS 2017 validation videos and 70 VOST validation videos. Each video is evaluated using dense default-fast, dense FP32/TF32-fast, and Focus-aViT with dense initialization, partial memory writes and stale sensory recovery. Arm order rotates by video.
+<p align="center"><img src="docs/figures/qualitative.png" width="100%" alt="Selected positive and negative DAVIS tracking outcomes"></p>
 
-### Dependencies and inputs
+The qualitative examples show the largest positive and negative per-video differences. The [results guide](docs/RESULTS.md) links the complete benchmark and ablation evidence.
 
-Use a CUDA-enabled PyTorch and torchvision environment, then install `requirements.txt`. The reported laptop environment used Python with PyTorch 2.6.0+cu124; the T4/L4 environments used PyTorch 2.14.1+cu130 and torchvision 0.29.1+cu130. Install the matching CUDA builds before installing the remaining requirements. The exact model source revisions used are:
+## Quick start
 
-- [Active Vision Transformers](https://github.com/nmjfry/active-vision-transformers/tree/5803511a0492298247ac6ab0118187cf2559fc01) (copy the `avit` Python package to `inputs/avit`).
-- [Cutie](https://github.com/hkchengrex/Cutie/tree/ec5cdd4cf16f75c73ad785a2f96fb97dbad4125a) (place the complete checkout at `inputs/Cutie-ec5cdd4cf16f75c73ad785a2f96fb97dbad4125a`).
-- [aViT model weights](https://huggingface.co/Small-ML/aViT). Place the 720-multifovea DINOv3 ViT-B checkpoint at `inputs/avit.pt`, SHA-256 `ac453a607cc67c13106671cf899da0e6f6a5e441cd3c192f3e26f5f61f1c4a60`.
-- [Cutie small-mega weights](https://github.com/hkchengrex/Cutie/releases/download/v1.0/cutie-small-mega.pth). Use the supplied projection replacement tensors and `checkpoints/rebuild.py` as shown below.
-- [ResNet-18 weights](https://download.pytorch.org/models/resnet18-5c106cde.pth). Place at `inputs/cache/hub/checkpoints/resnet18-5c106cde.pth`.
-- [DAVIS 2017](https://davischallenge.org/davis2017/code.html). Extract validation JPEG and PNG files under `inputs/DAVIS/JPEGImages/480p` and `inputs/DAVIS/Annotations/480p`. The split is specified in `inputs/val30.json`.
-- [VOST](https://www.vostdataset.org/). Extract official validation JPEG and PNG files under `vost70/dataset/JPEGImages` and `vost70/dataset/Annotations`. The supplied manifest contains source sizes, frame counts and SHA-256 hashes.
-
-Use the respective official licenses for upstream models, data and software. The evaluation code in `vost70/official_source/evaluation` retains its upstream license.
-
-The original projection patch is supplied under `checkpoints/proj_patch.pt`. Reconstruct the archived checkpoint with PyTorch 2.6.0 and the following command, then place the result at `inputs/proj.pth`.
+For the CPU-only demo, install PyTorch and NumPy in a virtual environment:
 
 ```bash
-curl -L --fail -o checkpoints/cutie-small-mega.pth https://github.com/hkchengrex/Cutie/releases/download/v1.0/cutie-small-mega.pth
-python -c "from checkpoints.rebuild import ensure_rebuilt_ckpt; ensure_rebuilt_ckpt('inputs/avit720_proj_only.pth','checkpoints/cutie-small-mega.pth','checkpoints/proj_patch.pt')"
-mv inputs/avit720_proj_only.pth inputs/proj.pth
+python -m pip install torch numpy pillow
+python examples/check_evidence.py
+python examples/token_layout.py --output outputs/demo
 ```
 
-Expected SHA-256 for the reconstructed file is `ac99dbdb83c8a1aa58930e7e2c6902db9fd041a4dedc9fb6ddfc90bef7bfaaa8`. The harness validates the checkpoint before inference.
+For full CUDA inference, checkpoint reconstruction, data acquisition, exact source revisions and verification commands, follow [the benchmark reproduction guide](docs/REPRODUCE.md). The [paper build guide](paper/REPRODUCE.md) describes CPU-only table and figure regeneration.
 
-### Run and verify
+## Repository overview
 
-```bash
-export FOCUS_INPUT_ROOT="$PWD/inputs"
-python -B -u benchmark/publication_study.py baseline
-python -B -u benchmark/verify_publication_study.py baseline
+| Path | Contents |
+| --- | --- |
+| `inputs/focus_avit/`, `focus_runtime/`, `harness.py` | Spatial planning, mixed-resolution encoding and memory control |
+| `benchmark/`, `vost70/` | Benchmark runners and evaluation |
+| `checkpoints/` | Projection patch and checkpoint reconstruction |
+| `paper_evidence/` | Verified numerical evidence and SHA-256 manifest |
+| `paper/` | Manuscript, figures, tables and build scripts |
+| `examples/`, `docs/` | CPU demo and research documentation |
+
+## Citation
+
+```bibtex
+@misc{chintha2026focusavit,
+  title = {Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation},
+  author = {Chintha, Rajesh Reddy and Karipineni, Harsha},
+  year = {2026},
+  url = {https://github.com/theRajeshReddy/focus-avit}
+}
 ```
 
-Use a separate working copy for each GPU. The runner writes masks, timing, policy traces and immutable per-video JSON records to `benchmark/baseline/`. The verifier checks mask hashes, frame counts, per-object memory decisions, DAVIS CPU metric parity and native-resolution VOST metric parity, then generates per-video, per-object, aggregate and paired-bootstrap CSV files. Timing is synchronized step latency, with host-inclusive latency reported separately.
+Related work: [Focus Only on What's Important](https://arxiv.org/abs/2611.34863), [Active Vision Transformers](https://arxiv.org/abs/2611.39952), and [Cutie](https://github.com/hkchengrex/Cutie).
 
-## Citation and related work
-
-- Rajesh Reddy Chintha and Harsha Karipineni, *Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation*.
-- [Focus Only on What's Important](https://arxiv.org/abs/2611.34863) and [its code](https://github.com/boletoms/focused-cv).
-
-Original project code is available under the MIT license. Third-party components retain their own licenses.
-
+Original project code is released under the [MIT license](LICENSE). Third-party components retain their respective licenses.

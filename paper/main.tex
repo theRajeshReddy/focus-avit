@@ -21,17 +21,30 @@
 \newcommand{\Jlast}{\mathcal{J}_{\mathrm{last}}}
 \newcommand{\method}{Focus-aViT}
 \newcommand{\fixed}{Fixed-budget Focus}
-\title{Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation}
+\title{\bfseries Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation}
 \author{Rajesh Reddy Chintha \and Harsha Karipineni}
-\date{December 2026}
+\date{\small December 2026 \\ \href{https://therajeshreddy.github.io/focus-avit-site/}{Project page} \quad $\cdot$ \quad \href{https://github.com/theRajeshReddy/focus-avit}{Code and data}}
 
 \begin{document}
-\maketitle
+\begin{center}
+{\Large\bfseries Focus-aViT: Task-Aware Spatial Token Allocation and Reliability-Guided Memory for Video Object Segmentation\par}
+\vspace{0.8em}
+Rajesh Reddy Chintha \quad Harsha Karipineni\\[3pt]
+{\small December 2026 \quad $\cdot$ \quad \href{https://therajeshreddy.github.io/focus-avit-site/}{Project page} \quad $\cdot$ \quad \href{https://github.com/theRajeshReddy/focus-avit}{Code and data}}
+\end{center}\vspace{-0.5em}
 
 \begin{abstract}
 Video object segmentation repeatedly computes dense visual features even though previous predictions provide spatial priors for allocating computation. Errors in these priors can misdirect subsequent sampling and degrade temporal memory. We present \method, an online controller that combines task-aware mixed-resolution token allocation in a frozen Active Vision Transformer with reliability-guided object memory in a projection-adapted Cutie readout. It prioritizes predicted foreground, invokes RGB-guided or dense recovery when tracking evidence deteriorates, and selectively updates persistent object memory. Across the full DAVIS 2017 and VOST validation sets (100 development videos), \method{} reduces noninitial tokens by 74.9\% and 73.8\% on an RTX 3050 relative to optimized dense aViT with the same readout. The respective quality scores are 83.87 versus 82.32 J\&F and 36.24 versus 34.39 J; paired quality confidence intervals include zero. Synchronized step latency decreases by 5.3\% and 4.5\% on the laptop, with speedups of $2.76\times$ and $3.47\times$ on T4, but increases by 1.2\% and 4.7\% on L4. Partial admission improves DAVIS over strict gating by 1.18 J\&F, while SegTrack V2 shows a 3.49-point J loss. These results characterize the benefits and limits of coupling spatial allocation with temporal memory in video segmentation.
 \end{abstract}
 
+\begin{center}\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=0.86\linewidth]{figures/quality_tokens.pdf}
+\captionof{figure}{\textbf{Accuracy, tokens and latency.} Left: paired quality differences relative to optimized dense using the same decoder on the local protocols (95\% video-cluster bootstrap intervals). Right: noninitial token count as a fraction of dense. Bottom: hardware-specific dense-to-Focus-aViT synchronized step speedup on full DAVIS/VOST.}
+\label{fig:overview_results}
+\end{minipage}\end{center}
+
+\clearpage
 \section{Introduction}
 
 Semi-supervised video object segmentation (VOS) specifies target objects in an initial annotation and propagates their identities through subsequent video frames. Dense visual features support this process, but obtaining them independently at fine resolution repeatedly can dominate the cost of a frozen vision transformer. The segmentation task provides a useful spatial prior: objects predicted in preceding frames indicate where fine visual detail may be most valuable now. An effective allocation policy must also recover when this prior is wrong.
@@ -49,12 +62,7 @@ Our contributions are:
 
 The objective is a practical architecture with transparent trade-offs. Because DAVIS and VOST validation were used during development, the analysis concerns measured operating points and mechanism diagnostics. The experiments do not establish universal speedup, accuracy equivalence, or a causal synergy between the two policies.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/quality_tokens.pdf}
-\caption{\textbf{Accuracy, tokens and latency.} Left: paired quality differences relative to optimized dense using the same decoder on the local protocols (95\% video-cluster bootstrap intervals). Right: noninitial token count as a fraction of dense. Bottom: hardware-specific dense-to-Focus-aViT synchronized step speedup on full DAVIS/VOST.}
-\label{fig:overview_results}
-\end{figure}
+
 
 \section{Related work}
 

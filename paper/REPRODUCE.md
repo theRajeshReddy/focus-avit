@@ -17,8 +17,7 @@ training or benchmark data. The qualitative figure is provided; regeneration
 requires the official DAVIS data and complete prediction masks. For the exact
 selection rule, see `qualitative_selection.json`.
 
-The root README documents model and data acquisition, reconstruction, and the
-full benchmark. For the exploratory L4 tests, with the same inputs and L4
+The [benchmark reproduction guide](../docs/REPRODUCE.md) documents model and data acquisition, reconstruction, and the full benchmark. For the exploratory L4 tests, with the same inputs and L4
 environment, run from the root:
 
 ```bash
